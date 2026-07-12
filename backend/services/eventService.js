@@ -1,5 +1,4 @@
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const Event = require("../models/Event");
 
 async function trackEvent({
@@ -10,36 +9,15 @@ async function trackEvent({
   metadata = {}
 }) {
   try {
-    if (isMongoAvailable()) {
-      return await Event.create({
-        type,
-        userId,
-        targetType,
-        targetId,
-        metadata
-      });
-    }
+    if (!isMongoAvailable()) return null;
 
-    const db = getSQLiteDb();
-
-    await db.run(
-      `
-      INSERT INTO events (
-        type,
-        user_id,
-        target_type,
-        target_id,
-        metadata,
-        synced_to_mongo
-      )
-      VALUES (?, ?, ?, ?, ?, 0)
-      `,
+    return await Event.create({
       type,
       userId,
       targetType,
       targetId,
-      JSON.stringify(metadata || {})
-    );
+      metadata
+    });
   } catch (error) {
     console.error("Failed to track event:", error.message);
   }

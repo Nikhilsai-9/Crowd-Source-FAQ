@@ -1,59 +1,29 @@
 const jwt = require("jsonwebtoken");
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const User = require("../models/User");
 
 function getJwtSecret() {
   if (!process.env.JWT_SECRET) {
     throw new Error("JWT_SECRET is required");
   }
-
   return process.env.JWT_SECRET;
 }
 
 async function resolveUserById(decodedId) {
-  if (isMongoAvailable()) {
-    const user = await User.findById(decodedId).select("-password -passwordHash");
+  if (!isMongoAvailable()) return null;
 
-    if (user) {
-      return {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        role: user.role || "student",
-        questionsCount: user.questionsCount || 0,
-        answersCount: user.answersCount || 0,
-        reputation: user.reputation || 0,
-        storage: "mongodb"
-      };
-    }
-  }
-
-  const db = getSQLiteDb();
-
-  const sqliteUser = await db.get(
-    `
-    SELECT *
-    FROM users
-    WHERE mongo_id = ?
-       OR id = ?
-    `,
-    decodedId,
-    decodedId
-  );
-
-  if (!sqliteUser) return null;
+  const user = await User.findById(decodedId).select("-password -passwordHash");
+  if (!user) return null;
 
   return {
-    id: sqliteUser.mongo_id || String(sqliteUser.id),
-    sqliteId: sqliteUser.id,
-    name: sqliteUser.name,
-    email: sqliteUser.email,
-    role: sqliteUser.role || "student",
-    questionsCount: sqliteUser.questions_count || 0,
-    answersCount: sqliteUser.answers_count || 0,
-    reputation: sqliteUser.reputation || 0,
-    storage: "sqlite"
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role || "student",
+    questionsCount: user.questionsCount || 0,
+    answersCount: user.answersCount || 0,
+    reputation: user.reputation || 0,
+    storage: "mongodb"
   };
 }
 
@@ -62,36 +32,23 @@ async function optionalAuth(req, res, next) {
     const authHeader = req.header("Authorization");
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      req.user = {
-        id: "anonymous",
-        role: "anonymous",
-        name: "Anonymous"
-      };
+      req.user = { id: "anonymous", role: "anonymous", name: "Anonymous" };
       return next();
     }
 
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, getJwtSecret());
-
     const user = await resolveUserById(decoded.id);
 
     if (!user) {
-      req.user = {
-        id: "anonymous",
-        role: "anonymous",
-        name: "Anonymous"
-      };
+      req.user = { id: "anonymous", role: "anonymous", name: "Anonymous" };
       return next();
     }
 
     req.user = user;
     return next();
   } catch (error) {
-    req.user = {
-      id: "anonymous",
-      role: "anonymous",
-      name: "Anonymous"
-    };
+    req.user = { id: "anonymous", role: "anonymous", name: "Anonymous" };
     return next();
   }
 }
@@ -105,7 +62,6 @@ async function requireAuth(req, res, next) {
         message: "Authentication required"
       });
     }
-
     return next();
   });
 }
@@ -119,7 +75,6 @@ function requireRole(...roles) {
         message: "Insufficient permissions"
       });
     }
-
     return next();
   };
 }

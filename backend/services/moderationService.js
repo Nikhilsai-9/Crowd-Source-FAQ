@@ -1,6 +1,5 @@
 const { GoogleGenAI } = require("@google/genai");
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const ModerationRecord = require("../models/ModerationRecord");
 
 let ai = null;

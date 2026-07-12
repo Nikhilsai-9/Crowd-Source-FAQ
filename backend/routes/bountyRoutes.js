@@ -1,7 +1,6 @@
 const express = require("express");
 const router = express.Router();
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const Bounty = require("../models/Bounty");
 const Answer = require("../models/Answer");
 const UserQuery = require("../models/UserQuery");

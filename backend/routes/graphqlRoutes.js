@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 const { graphql, buildSchema } = require("graphql");
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const FAQ = require("../models/FAQ");
 const UserQuery = require("../models/UserQuery");
 const Answer = require("../models/Answer");
