@@ -36,22 +36,13 @@ ${text}`;
 }
 
 async function addFAQTranslation({ faqId, language, question, answer, userId }) {
-  const db = getSQLiteDb();
-
   // 1. Resolve FAQ first to ensure it exists and get canonical texts
   let faqText = null;
   if (isMongoAvailable()) {
     try {
       faqText = await FAQ.findById(faqId);
     } catch (err) {
-      // ignore
-    }
-  }
-  if (!faqText) {
-    try {
-      faqText = await db.get("SELECT question, answer FROM faqs WHERE id = ? OR mongo_id = ?", faqId, faqId);
-    } catch (err) {
-      // ignore
+      console.error("Failed to find FAQ:", err.message);
     }
   }
 
@@ -73,12 +64,10 @@ async function addFAQTranslation({ faqId, language, question, answer, userId }) 
     translatedBy = "ai";
   }
 
-  let savedMongoTranslation = null;
-
   // 3. Save to MongoDB
   if (isMongoAvailable()) {
     try {
-      savedMongoTranslation = await FAQTranslation.findOneAndUpdate(
+      await FAQTranslation.findOneAndUpdate(
         { faqId, language },
         {
           question: translatedQuestion,
@@ -91,27 +80,6 @@ async function addFAQTranslation({ faqId, language, question, answer, userId }) 
     } catch (err) {
       console.error("Failed to save translation to MongoDB:", err.message);
     }
-  }
-
-  // 4. Save to SQLite
-  try {
-    const mongoIdStr = savedMongoTranslation ? String(savedMongoTranslation._id) : null;
-    await db.run(
-      `
-      INSERT INTO faq_translations (mongo_id, faq_id, language, question, answer, translated_by, translation_provenance)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(faq_id, language) DO UPDATE SET question = excluded.question, answer = excluded.answer, translated_by = excluded.translated_by
-      `,
-      mongoIdStr,
-      String(faqId),
-      language,
-      translatedQuestion,
-      translatedAnswer,
-      translatedBy,
-      translatedBy === "ai" ? "Gemini 2.5 Flash" : `User ${userId}`
-    );
-  } catch (err) {
-    console.error("Failed to save translation to SQLite:", err.message);
   }
 
   return {

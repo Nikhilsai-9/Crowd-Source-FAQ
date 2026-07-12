@@ -98,7 +98,7 @@ function Dashboard() {
             <h4>Contact</h4>
             <ul>
               <li><a href="mailto:hello@crowdfaq.com">hello@crowdfaq.com</a></li>
-              <li><a href="https://github.com/desai-o/FAQ" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+              <li><a href="https://github.com/Nikhilsai-9/Crowd-Source-FAQ" target="_blank" rel="noopener noreferrer">GitHub</a></li>
             </ul>
           </div>
         </div>
