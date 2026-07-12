@@ -1,5 +1,6 @@
 const { GoogleGenAI } = require("@google/genai");
 const { isMongoAvailable } = require("../db/mongo");
+const FAQ = require("../models/FAQ");
 const ChatLog = require("../models/ChatLog");
 
 let ai = null;
@@ -10,33 +11,25 @@ if (process.env.GEMINI_API_KEY) {
 }
 
 async function searchFAQsForContext(queryText) {
-  const db = getSQLiteDb();
-  let faqs = [];
-  try {
-    // Perform simple keyword search on faqs
-    const keywords = queryText.toLowerCase().split(/\s+/).filter(Boolean);
-    if (keywords.length === 0) return [];
+  if (!isMongoAvailable()) return [];
 
-    const likes = keywords.map(() => "question LIKE ? OR answer LIKE ?").join(" OR ");
-    const params = [];
-    keywords.forEach(kw => {
-      params.push(`%${kw}%`);
-      params.push(`%${kw}%`);
-    });
+  const keywords = queryText.toLowerCase().split(/\s+/).filter(Boolean);
+  if (keywords.length === 0) return [];
 
-    faqs = await db.all(
-      `
-      SELECT id, mongo_id, question, answer
-      FROM faqs
-      WHERE ${likes}
-      LIMIT 3
-      `,
-      ...params
-    );
-  } catch (err) {
-    console.error("Failed to query SQLite for chat context:", err.message);
-  }
-  return faqs;
+  const faqs = await FAQ.find({
+    $or: keywords.map(kw => ({
+      $or: [
+        { question: { $regex: kw, $options: "i" } },
+        { answer: { $regex: kw, $options: "i" } }
+      ]
+    }))
+  }).limit(3);
+
+  return faqs.map(faq => ({
+    id: faq._id.toString(),
+    question: faq.question,
+    answer: faq.answer
+  }));
 }
 
 async function runChatAssistant({ message, history = [], userId = "anonymous" }) {
@@ -44,12 +37,11 @@ async function runChatAssistant({ message, history = [], userId = "anonymous" })
   const matchedFaqs = await searchFAQsForContext(message);
 
   const contextStr = matchedFaqs.map((faq, i) => {
-    const id = faq.mongo_id || faq.id;
-    return `[FAQ ID: ${id}]\nQ: ${faq.question}\nA: ${faq.answer}`;
+    return `[FAQ ID: ${faq.id}]\nQ: ${faq.question}\nA: ${faq.answer}`;
   }).join("\n\n");
 
   let botResponse = "";
-  const citations = matchedFaqs.map(faq => String(faq.mongo_id || faq.id));
+  const citations = matchedFaqs.map(faq => faq.id);
 
   // 2. Query Gemini if available
   if (ai) {
@@ -87,14 +79,13 @@ Current User Message: ${message}
   // 3. Fallback answer if Gemini is offline
   if (!botResponse) {
     if (matchedFaqs.length > 0) {
-      botResponse = `Based on FAQ topic: "${matchedFaqs[0].question}", the answer is: ${matchedFaqs[0].answer} [FAQ ID: ${matchedFaqs[0].mongo_id || matchedFaqs[0].id}]`;
+      botResponse = `Based on FAQ topic: "${matchedFaqs[0].question}", the answer is: ${matchedFaqs[0].answer} [FAQ ID: ${matchedFaqs[0].id}]`;
     } else {
       botResponse = "I'm sorry, I am currently offline and couldn't find any direct matches in the FAQ database to answer your question.";
     }
   }
 
-  // 4. Save Chat Log
-  let savedMongoLog = null;
+  // 4. Save Chat Log to MongoDB
   if (isMongoAvailable()) {
     try {
       const log = new ChatLog({
@@ -103,28 +94,10 @@ Current User Message: ${message}
         response: botResponse,
         retrievedFaqs: citations
       });
-      savedMongoLog = await log.save();
+      await log.save();
     } catch (err) {
       console.error("Failed to save ChatLog to Mongo:", err.message);
     }
-  }
-
-  try {
-    const db = getSQLiteDb();
-    const mongoIdStr = savedMongoLog ? String(savedMongoLog._id) : null;
-    await db.run(
-      `
-      INSERT INTO chat_logs (mongo_id, user_id, message, response, retrieved_faqs)
-      VALUES (?, ?, ?, ?, ?)
-      `,
-      mongoIdStr,
-      userId,
-      message,
-      botResponse,
-      JSON.stringify(citations)
-    );
-  } catch (err) {
-    console.error("Failed to save ChatLog to SQLite:", err.message);
   }
 
   return {

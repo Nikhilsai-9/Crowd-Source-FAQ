@@ -80,8 +80,6 @@ async function createModerationRecord({ targetType, targetId, text }) {
 
   const status = result.flagged ? "needs_review" : "auto_clear";
 
-  let savedRecord = null;
-
   if (isMongoAvailable()) {
     try {
       const record = new ModerationRecord({
@@ -94,38 +92,10 @@ async function createModerationRecord({ targetType, targetId, text }) {
         status,
         auditTrail: [{ action: "ai_flag", actor: "system", note: `AI moderation check: status is ${status}` }]
       });
-      savedRecord = await record.save();
+      await record.save();
     } catch (err) {
       console.error("Failed to save Mongo moderation record:", err.message);
     }
-  }
-
-  // Save to SQLite
-  try {
-    const db = getSQLiteDb();
-    const mongoIdStr = savedRecord ? String(savedRecord._id) : null;
-    const categoriesJson = JSON.stringify(result.categories);
-    const auditTrailJson = JSON.stringify([{ action: "ai_flag", actor: "system", timestamp: new Date().toISOString(), note: `AI moderation check: status is ${status}` }]);
-
-    await db.run(
-      `
-      INSERT INTO moderation_records (
-        mongo_id, target_type, target_id, flagged, confidence, categories, reason, status, audit_trail
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
-      mongoIdStr,
-      targetType,
-      targetId,
-      result.flagged ? 1 : 0,
-      result.confidence,
-      categoriesJson,
-      result.reason,
-      status,
-      auditTrailJson
-    );
-  } catch (err) {
-    console.error("Failed to save SQLite moderation record:", err.message);
   }
 
   return result;
