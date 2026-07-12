@@ -11,7 +11,6 @@ const { notFound, errorHandler } = require("./middleware/errorHandler");
 
 const mongoose = require("mongoose");
 const { connectMongo, isMongoAvailable } = require("./db/mongo");
-const { connectSQLite, getSQLiteDb, closeSQLite } = require("./db/sqlite");
 const { startSyncPipeline, enqueueSyncPipeline } = require("./services/syncService");
 const { getQueueSize } = require("./services/queueService");
 
@@ -74,7 +73,6 @@ app.get("/", (req, res) => {
     message: "Crowdsourced FAQ backend is running",
     stack: "MERN",
     primaryStore: "MongoDB",
-    fallbackStore: "SQLite",
     mongoAvailable: isMongoAvailable(),
     endpoints: {
       health: "GET /health",
@@ -88,22 +86,12 @@ app.get("/", (req, res) => {
   });
 });
 
-app.get("/health", async (req, res) => {
-  let sqliteAvailable = false;
-
-  try {
-    const db = getSQLiteDb();
-    await db.get("SELECT 1 AS ok");
-    sqliteAvailable = true;
-  } catch (error) {
-    sqliteAvailable = false;
-  }
-
+app.get("/health", (req, res) => {
+  const mongoAvailable = isMongoAvailable();
+  
   res.json({
-    status: sqliteAvailable ? "ok" : "degraded",
-    mongoAvailable: isMongoAvailable(),
-    sqliteAvailable,
-    fallback: "sqlite",
+    status: mongoAvailable ? "ok" : "degraded",
+    mongoAvailable,
     queueSize: getQueueSize()
   });
 });
@@ -127,37 +115,10 @@ app.get("/health/persistence", async (req, res) => {
   const result = {
     status: "ok",
     mongoAvailable: isMongoAvailable(),
-    mongoDatabaseName: mongoose.connection?.name || null,
-    sqliteAvailable: false,
-    sqlitePath: process.env.SQLITE_PATH || "./faq_fallback.sqlite",
-    counts: {
-      faqs: null,
-      userQueries: null,
-      answers: null
-    }
+    mongoDatabaseName: mongoose.connection?.name || null
   };
 
-  try {
-    const db = getSQLiteDb();
-
-    const faqs = await db.get("SELECT COUNT(*) AS count FROM faqs");
-    const userQueries = await db.get("SELECT COUNT(*) AS count FROM user_queries");
-    const answers = await db.get("SELECT COUNT(*) AS count FROM answers");
-
-    result.sqliteAvailable = true;
-    result.counts.faqs = faqs.count;
-    result.counts.userQueries = userQueries.count;
-    result.counts.answers = answers.count;
-
-    return res.json(result);
-  } catch (error) {
-    return res.status(500).json({
-      ...result,
-      status: "error",
-      code: "PERSISTENCE_HEALTH_FAILED",
-      message: error.message
-    });
-  }
+  return res.json(result);
 });
 
 
@@ -188,7 +149,6 @@ app.use(notFound);
 app.use(errorHandler);
 
 async function bootstrap() {
-  await connectSQLite();
   await connectMongo();
 
   enqueueSyncPipeline();
@@ -205,8 +165,6 @@ async function bootstrap() {
 
     server.close(async () => {
       try {
-        await closeSQLite();
-
         if (mongoose.connection.readyState !== 0) {
           await mongoose.connection.close();
         }

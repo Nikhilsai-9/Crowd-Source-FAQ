@@ -4,7 +4,6 @@ const { z } = require("zod");
 const { validate } = require("../middleware/validate");
 
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const Follow = require("../models/Follow");
 const { requireAuth } = require("../middleware/auth");
 const { success, fail } = require("../utils/apiResponse");

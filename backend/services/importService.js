@@ -1,7 +1,6 @@
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const FAQ = require("../models/FAQ");
 const UserQuery = require("../models/UserQuery");
 const { formatFaqsForExport } = require("./aiService");

@@ -4,7 +4,6 @@ const { z } = require("zod");
 const { validate } = require("../middleware/validate");
 
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const Answer = require("../models/Answer");
 const FAQ = require("../models/FAQ");
 const UserQuery = require("../models/UserQuery");

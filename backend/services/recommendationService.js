@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const FAQ = require("../models/FAQ");
 const Bookmark = require("../models/Bookmark");
 const Follow = require("../models/Follow");

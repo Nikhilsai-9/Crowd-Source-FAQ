@@ -2,7 +2,6 @@ const express = require("express");
 const router = express.Router();
 
 const { isMongoAvailable } = require("../db/mongo");
-const { getSQLiteDb } = require("../db/sqlite");
 const Event = require("../models/Event");
 
 function getStartDate(range) {
