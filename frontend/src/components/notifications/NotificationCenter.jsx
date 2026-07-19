@@ -69,7 +69,7 @@ function NotificationCenter({ onClose }) {
     try {
       const data = await fetchNotifications();
       if (data?.data?.length) setNotifications(data.data);
-    } catch (err) {
+    } catch {
       console.log("Using fallback notification data (backend unavailable)");
     } finally {
       setLoading(false);

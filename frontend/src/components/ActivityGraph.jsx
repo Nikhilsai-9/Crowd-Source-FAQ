@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { fetchActivityStats } from "../api/faqApi";
 import { useTheme } from "../context/ThemeContext";
 import { Line } from "react-chartjs-2";
@@ -32,7 +32,6 @@ function ActivityGraph() {
   const [activeTab, setActiveTab] = useState("questions"); // "questions", "answers", "upvotes"
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   // Fetch data on mount
   useEffect(() => {
@@ -238,11 +237,11 @@ function ActivityGraph() {
 
       {/* Line Chart Canvas Wrapper */}
       <div className="graph-chart-wrapper">
-        <Line 
-          data={chartData} 
-          options={chartOptions} 
-          role="img" 
-          aria-label="Community Activity Graph" 
+        <Line
+          data={chartData}
+          options={chartOptions}
+          role="img"
+          aria-label="Community Activity Graph"
         />
       </div>
     </div>

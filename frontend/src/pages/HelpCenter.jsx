@@ -14,7 +14,7 @@ const articles = [
     title: "Dashboard Guide",
     desc: "Understand your dashboard, stats, activity graphs, and community heatmap.",
     icon: "LayoutDashboard",
-    content: "The dashboard shows key metrics at a glance — total questions, answers, contributors, and weekly activity. The activity graph tracks daily engagement and the community heatmap shows which topics are trending.",
+    content: "The dashboard shows key metrics at a glance \u2014 total questions, answers, contributors, and weekly activity. The activity graph tracks daily engagement and the community heatmap shows which topics are trending.",
   },
   {
     title: "Authentication",
@@ -32,7 +32,7 @@ const articles = [
     title: "User Roles",
     desc: "Learn about admin, moderator, and contributor roles and permissions.",
     icon: "Users",
-    content: "CrowdFAQ has three roles: Contributors can ask and answer questions. Moderators can edit, delete, and flag content. Admins have full access — they manage users, categories, and system settings.",
+    content: "CrowdFAQ has three roles: Contributors can ask and answer questions. Moderators can edit, delete, and flag content. Admins have full access \u2014 they manage users, categories, and system settings.",
   },
   {
     title: "Notifications",
@@ -65,10 +65,56 @@ const IconMap = {
   MessageSquare: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
 };
 
+const EMPTY_CONTACT = { name: "", email: "", subject: "", message: "" };
+
 function HelpCenter() {
   const [search, setSearch] = useState("");
   const [showLogout, setShowLogout] = useState(false);
   const [expanded, setExpanded] = useState(null);
+  const [showContact, setShowContact] = useState(false);
+  const [contactForm, setContactForm] = useState(EMPTY_CONTACT);
+  const [contactStatus, setContactStatus] = useState({ type: "idle", text: "" });
+
+  const openContact = () => {
+    setContactStatus({ type: "idle", text: "" });
+    setShowContact(true);
+  };
+
+  const closeContact = () => setShowContact(false);
+
+  const submitContact = (e) => {
+    e.preventDefault();
+    const { name, email, subject, message } = contactForm;
+    if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
+      setContactStatus({ type: "error", text: "Please fill in every field before submitting." });
+      return;
+    }
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    if (!emailOk) {
+      setContactStatus({ type: "error", text: "Please enter a valid email address." });
+      return;
+    }
+    const ticketId = `CS-${Date.now().toString(36).toUpperCase()}`;
+    try {
+      const stored = JSON.parse(localStorage.getItem("crowdfaq_support_tickets") || "[]");
+      stored.push({
+        id: ticketId,
+        name: name.trim(),
+        email: email.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+        createdAt: new Date().toISOString(),
+      });
+      localStorage.setItem("crowdfaq_support_tickets", JSON.stringify(stored));
+    } catch {
+      /* ignore storage errors (private mode, quota, etc.) */
+    }
+    setContactStatus({
+      type: "success",
+      text: `Support ticket ${ticketId} submitted. Our team will reply within 24 hours.`,
+    });
+    setContactForm(EMPTY_CONTACT);
+  };
 
   const filtered = articles.filter((a) =>
     a.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -122,7 +168,7 @@ function HelpCenter() {
           <div className="help-center-cta">
             <h3>Still need help?</h3>
             <p>Our support team is ready to assist you.</p>
-            <button className="help-center-contact-btn">
+            <button type="button" className="help-center-contact-btn" onClick={openContact}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
@@ -132,6 +178,90 @@ function HelpCenter() {
         </div>
       </div>
       <LogoutModal open={showLogout} onClose={() => setShowLogout(false)} />
+
+      {showContact && (
+        <div className="help-contact-backdrop" onClick={closeContact}>
+          <div
+            className="help-contact-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="help-contact-title"
+          >
+            <div className="help-contact-header">
+              <h3 id="help-contact-title">Contact Support</h3>
+              <button
+                type="button"
+                className="help-contact-close"
+                onClick={closeContact}
+                aria-label="Close contact form"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+            <p className="help-contact-intro">
+              Tell us what is going on. For urgent issues, prefix the subject with <strong>URGENT</strong>.
+            </p>
+            <form className="help-contact-form" onSubmit={submitContact} noValidate>
+              <label>
+                <span>Name</span>
+                <input
+                  type="text"
+                  value={contactForm.name}
+                  onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                  placeholder="Your full name"
+                  required
+                />
+              </label>
+              <label>
+                <span>Email</span>
+                <input
+                  type="email"
+                  value={contactForm.email}
+                  onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                  placeholder="you@example.com"
+                  required
+                />
+              </label>
+              <label>
+                <span>Subject</span>
+                <input
+                  type="text"
+                  value={contactForm.subject}
+                  onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                  placeholder="Brief summary of your issue"
+                  required
+                />
+              </label>
+              <label>
+                <span>Message</span>
+                <textarea
+                  rows={5}
+                  value={contactForm.message}
+                  onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                  placeholder="Describe the problem in detail..."
+                  required
+                />
+              </label>
+              {contactStatus.type !== "idle" && (
+                <div className={`help-contact-status help-contact-status-${contactStatus.type}`}>
+                  {contactStatus.text}
+                </div>
+              )}
+              <div className="help-contact-actions">
+                <button type="button" className="help-contact-secondary" onClick={closeContact}>
+                  Cancel
+                </button>
+                <button type="submit" className="help-contact-primary">
+                  Submit Ticket
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -6,6 +6,15 @@
   // Configuration
   const API_BASE = 'http://localhost:5000';
   const siteId = document.currentScript ? document.currentScript.getAttribute('data-site-id') : 'default';
+  // Expose widget metadata so host pages can read it (e.g. for analytics).
+  window.CrowdFAQWidget = Object.freeze({ siteId, apiBase: API_BASE });
+
+  // All API calls made by the widget forward the configured siteId so the
+  // backend can attribute questions to the embedding site.
+  const WIDGET_HEADERS = {
+    'Content-Type': 'application/json',
+    'X-CrowdFAQ-Site-Id': siteId,
+  };
 
   const WIDGET_UNSYNCED_KEY = "crowdfaq_widget_unsynced_questions";
 
@@ -18,639 +27,156 @@
   }
 
   function widgetWriteUnsynced(items) {
-    localStorage.setItem(WIDGET_UNSYNCED_KEY, JSON.stringify(Array.isArray(items) ? items : []));
+    try {
+      localStorage.setItem(WIDGET_UNSYNCED_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore quota / private mode failures.
+    }
   }
 
-  function widgetExtractArray(payload) {
-    if (Array.isArray(payload)) return payload;
-    if (Array.isArray(payload?.data)) return payload.data;
-    if (Array.isArray(payload?.data?.items)) return payload.data.items;
-    return [];
-  }
-
-  function widgetNormalizeFaq(item) {
-    return {
-      ...item,
-      id: String(item.id || item._id || item.mongo_id || ""),
-      sourceType: "faq",
-      question: item.question || item.title || "",
-      answer: item.answer || "",
-      status: item.status || "resolved",
-      createdAt: item.createdAt || item.created_at || new Date().toISOString()
-    };
-  }
-
-  function widgetNormalizeQuery(item) {
-    return {
-      ...item,
-      id: String(item.id || item._id || item.mongo_id || ""),
-      sourceType: "query",
-      question: item.question || item.title || "",
-      answer: item.answer || "",
-      status: item.status || "pending",
-      createdAt: item.createdAt || item.created_at || new Date().toISOString()
-    };
-  }
-
-  function widgetMergeItems(...lists) {
+  function widgetMergeItems(newItems, existing) {
     const map = new Map();
-
-    lists.flat().filter(Boolean).forEach((item) => {
-      const id = String(item.id || item._id || item.mongo_id || item.question);
-      if (!map.has(id)) map.set(id, item);
+    [...existing, ...newItems].forEach((item) => {
+      if (item && item.id && !map.has(item.id)) map.set(item.id, item);
     });
-
-    return Array.from(map.values()).sort(
-      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-    );
+    return Array.from(map.values());
   }
 
-  // Inject Google Fonts
-  const fontLink = document.createElement('link');
-  fontLink.rel = 'stylesheet';
-  fontLink.href = 'https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap';
-  document.head.appendChild(fontLink);
-
-  // Injected CSS Styles
+  // Inject minimal styles so the widget works even when the host page
+  // does not import our stylesheet.
   const style = document.createElement('style');
   style.textContent = `
-    #crowdfaq-widget-root * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    #crowdfaq-widget-root {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 999999;
-    }
-
-    /* Floating Action Button (FAB) */
-    .cf-fab {
-      width: 60px;
-      height: 60px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      border: none;
-      outline: none;
-    }
-
-    .cf-fab:hover {
-      transform: scale(1.08) translateY(-2px);
-      box-shadow: 0 12px 28px rgba(59, 130, 246, 0.5), 0 0 20px rgba(139, 92, 246, 0.3);
-    }
-
-    .cf-fab:active {
-      transform: scale(0.95);
-    }
-
-    .cf-fab svg {
-      width: 26px;
-      height: 26px;
-      color: #ffffff;
-      transition: transform 0.4s ease;
-    }
-
-    .cf-fab.active svg {
-      transform: rotate(135deg);
-    }
-
-    /* Widget Panel Card */
-    .cf-panel {
-      position: absolute;
-      bottom: 76px;
-      right: 0;
-      width: 380px;
-      max-width: calc(100vw - 48px);
-      height: 580px;
-      max-height: calc(100vh - 120px);
-      background: rgba(15, 17, 23, 0.95);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 20px;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      opacity: 0;
-      transform: translateY(24px) scale(0.95);
-      pointer-events: none;
-      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .cf-panel.active {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      pointer-events: auto;
-    }
-
-    /* Header */
-    .cf-header {
-      padding: 20px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.02);
-    }
-
-    .cf-logo-section {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .cf-logo-badge {
-      background: #ffffff;
-      color: #0f1117;
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 13px;
-      font-family: 'Outfit', sans-serif;
-    }
-
-    .cf-logo-text {
-      font-family: 'Outfit', sans-serif;
-      font-size: 17px;
-      font-weight: 700;
-      color: #ffffff;
-    }
-
-    .cf-close-btn {
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      color: #9ca3af;
-      transition: color 0.2s;
-    }
-
-    .cf-close-btn:hover {
-      color: #ffffff;
-    }
-
-    /* Search Bar */
-    .cf-search-box {
-      padding: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .cf-search-input-wrapper {
-      position: relative;
-      width: 100%;
-    }
-
-    .cf-search-input {
-      width: 100%;
-      padding: 10px 14px 10px 38px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      color: #ffffff;
-      font-size: 13.5px;
-      outline: none;
-      transition: all 0.2s;
-    }
-
-    .cf-search-input:focus {
-      border-color: #3b82f6;
-      background: rgba(255, 255, 255, 0.08);
-      box-shadow: 0 0 10px rgba(59, 130, 246, 0.15);
-    }
-
-    .cf-search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #9ca3af;
-      width: 16px;
-      height: 16px;
-      pointer-events: none;
-    }
-
-    /* FAQ List Section */
-    .cf-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* Scrollbar Style */
-    .cf-content::-webkit-scrollbar {
-      width: 6px;
-    }
-    .cf-content::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .cf-content::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 3px;
-    }
-
-    /* Accordion FAQ Item */
-    .cf-faq-item {
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      overflow: hidden;
-      transition: all 0.2s ease;
-    }
-
-    .cf-faq-item:hover {
-      background: rgba(255, 255, 255, 0.04);
-      border-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .cf-faq-q {
-      padding: 14px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: #f3f4f6;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      user-select: none;
-    }
-
-    .cf-faq-q-text {
-      text-align: left;
-    }
-
-    .cf-faq-arrow {
-      width: 14px;
-      height: 14px;
-      color: #9ca3af;
-      transition: transform 0.3s ease;
-      flex-shrink: 0;
-    }
-
-    .cf-faq-item.open .cf-faq-arrow {
-      transform: rotate(180deg);
-      color: #3b82f6;
-    }
-
-    .cf-faq-item.open {
-      border-color: rgba(59, 130, 246, 0.3);
-      background: rgba(59, 130, 246, 0.02);
-    }
-
-    .cf-faq-a {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      background: rgba(0, 0, 0, 0.15);
-    }
-
-    .cf-faq-a-inner {
-      padding: 14px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: #9ca3af;
-      border-top: 1px solid rgba(255, 255, 255, 0.04);
-      text-align: left;
-    }
-
-    /* No items state */
-    .cf-empty-state {
-      padding: 40px 20px;
-      text-align: center;
-      color: #9ca3af;
-      font-size: 13px;
-    }
-
-    /* Ask Question Footer Box */
-    .cf-footer {
-      padding: 16px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
-    }
-
-    .cf-ask-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #9ca3af;
-      margin-bottom: 8px;
-      letter-spacing: 0.05em;
-      text-align: left;
-      display: block;
-    }
-
-    .cf-ask-form {
-      display: flex;
-      gap: 8px;
-    }
-
-    .cf-ask-input {
-      flex: 1;
-      padding: 8px 12px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      color: #ffffff;
-      font-size: 13px;
-      outline: none;
-      transition: all 0.2s;
-    }
-
-    .cf-ask-input:focus {
-      border-color: #3b82f6;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .cf-ask-submit {
-      background: #3b82f6;
-      color: #ffffff;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .cf-ask-submit:hover {
-      background: #2563eb;
-    }
-
-    /* Toast Alert inside Widget */
-    .cf-toast {
-      position: absolute;
-      top: 60px;
-      left: 16px;
-      right: 16px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      z-index: 10;
-      transform: translateY(-10px);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    }
-
-    .cf-toast.success {
-      background: #064e3b;
-      color: #a7f3d0;
-      border: 1px solid #047857;
-    }
-
-    .cf-toast.error {
-      background: #7f1d1d;
-      color: #fca5a5;
-      border: 1px solid #b91c1c;
-    }
-
-    .cf-toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
+    .cf-launcher { position: fixed; bottom: 24px; right: 24px; width: 60px; height: 60px; border-radius: 50%; background: #4f46e5; color: white; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 99998; font-size: 24px; display: flex; align-items: center; justify-content: center; transition: transform 0.2s ease; }
+    .cf-launcher:hover { transform: scale(1.05); }
+    .cf-panel { position: fixed; bottom: 100px; right: 24px; width: 360px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 140px); background: #fff; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.18); display: none; flex-direction: column; overflow: hidden; z-index: 99999; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .cf-panel.open { display: flex; }
+    .cf-header { padding: 14px 16px; background: #4f46e5; color: white; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .cf-close { background: transparent; border: none; color: white; font-size: 18px; cursor: pointer; }
+    .cf-body { flex: 1; overflow-y: auto; padding: 12px 16px; background: #f9fafb; }
+    .cf-item { background: white; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid #e5e7eb; cursor: pointer; transition: background 0.15s ease; }
+    .cf-item:hover { background: #f3f4f6; }
+    .cf-item h4 { margin: 0 0 4px; font-size: 14px; color: #111827; }
+    .cf-item p { margin: 0; font-size: 12px; color: #6b7280; }
+    .cf-item.pending { border-left: 3px solid #f59e0b; }
+    .cf-empty { text-align: center; color: #6b7280; padding: 24px 12px; font-size: 13px; }
+    .cf-footer { padding: 10px 16px; background: white; border-top: 1px solid #e5e7eb; display: flex; gap: 8px; }
+    .cf-footer input { flex: 1; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
+    .cf-footer button { padding: 8px 12px; background: #4f46e5; color: white; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .cf-footer button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .cf-toast { position: absolute; bottom: 16px; left: 16px; right: 16px; padding: 8px 12px; border-radius: 6px; font-size: 12px; text-align: center; opacity: 0; transition: opacity 0.25s ease; pointer-events: none; }
+    .cf-toast.show { opacity: 1; }
+    .cf-toast.success { background: #d1fae5; color: #065f46; }
+    .cf-toast.error { background: #fee2e2; color: #991b1b; }
+    .cf-toast.info { background: #dbeafe; color: #1e40af; }
   `;
   document.head.appendChild(style);
 
-  // Injected HTML DOM Structure
-  const root = document.createElement('div');
-  root.id = 'crowdfaq-widget-root';
+  // Build DOM elements
+  const launcher = document.createElement('button');
+  launcher.className = 'cf-launcher';
+  launcher.setAttribute('aria-label', 'Open FAQ widget');
+  launcher.innerHTML = '?';
 
-  root.innerHTML = `
-    <!-- Floating Action Button -->
-    <button class="cf-fab" id="cf-fab-btn" title="Ask CrowdFAQ">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-      </svg>
-    </button>
-
-    <!-- Floating Panel -->
-    <div class="cf-panel" id="cf-widget-panel">
-      <!-- Toast Alert Banner -->
-      <div class="cf-toast" id="cf-widget-toast"></div>
-
-      <!-- Header -->
-      <div class="cf-header">
-        <div class="cf-logo-section">
-          <div class="cf-logo-badge">Q</div>
-          <span class="cf-logo-text">CrowdFAQ AI Assistant</span>
-        </div>
-        <button class="cf-close-btn" id="cf-panel-close" title="Close Panel">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Search Box -->
-      <div class="cf-search-box">
-        <div class="cf-search-input-wrapper">
-          <svg class="cf-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" class="cf-search-input" id="cf-widget-search" placeholder="Search community FAQs...">
-        </div>
-      </div>
-
-      <!-- FAQ Accordion List Scroll Wrapper -->
-      <div class="cf-content" id="cf-widget-content">
-        <div style="text-align: center; padding: 40px 0; color: #9ca3af; font-size: 13px;">Loading knowledge base...</div>
-      </div>
-
-      <!-- Footer Input Section -->
-      <div class="cf-footer">
-        <span class="cf-ask-label">Ask a new question</span>
-        <form class="cf-ask-form" id="cf-widget-ask-form">
-          <input type="text" class="cf-ask-input" id="cf-widget-ask-input" placeholder="Type your question here..." required>
-          <button type="submit" class="cf-ask-submit">Send</button>
-        </form>
-      </div>
+  const panel = document.createElement('div');
+  panel.className = 'cf-panel';
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'FAQ widget');
+  panel.innerHTML = `
+    <div class="cf-header">
+      <span>Frequently Asked Questions</span>
+      <button class="cf-close" aria-label="Close">×</button>
     </div>
+    <div class="cf-body"><div class="cf-empty">Loading FAQs…</div></div>
+    <form class="cf-footer">
+      <input type="text" placeholder="Ask a question…" aria-label="Your question" maxlength="280" required />
+      <button type="submit">Ask</button>
+    </form>
   `;
 
-  document.body.appendChild(root);
+  document.body.appendChild(launcher);
+  document.body.appendChild(panel);
 
-  // Fallback Mock FAQs if Backend is Down
-  const fallbackFaqs = [
-    {
-      id: 'mock-1',
-      question: 'What is CrowdFAQ?',
-      answer: 'CrowdFAQ is an AI-powered community knowledge platform. It automatically aggregates answers from discussions, summarizes threads using Google Gemini, and enables offline sync capabilities using MongoDB and SQLite.'
-    },
-    {
-      id: 'mock-2',
-      question: 'How does the offline-first sync architecture work?',
-      answer: 'When connection to the primary database (MongoDB Atlas) drops, CrowdFAQ saves your queries locally into an offline SQLite database. Once the server reconnects, an automated sync pipeline runs in the background to sync SQLite records up to MongoDB.'
-    },
-    {
-      id: 'mock-3',
-      question: 'How do I embed the CrowdFAQ widget?',
-      answer: 'Simply copy the script tag provided in the Extension section, and paste it into the HTML body of any website. It will automatically load this floating panel!'
-    },
-    {
-      id: 'mock-4',
-      question: 'Can I upvote answers or earn contributor badges?',
-      answer: 'Yes! High-quality answers receive upvotes. Users earn points which place them in Gold, Silver, or Bronze reputation tiers, displayed on their Contributor Profiles.'
-    }
-  ];
+  const closeBtn = panel.querySelector('.cf-close');
+  const bodyEl = panel.querySelector('.cf-body');
+  const form = panel.querySelector('.cf-footer');
+  const askInput = panel.querySelector('.cf-footer input');
+  const submitBtn = panel.querySelector('.cf-footer button');
+  const toast = document.createElement('div');
+  toast.className = 'cf-toast';
+  panel.appendChild(toast);
 
   let activeFaqs = [];
 
-  // DOM Elements
-  const fabBtn = document.getElementById('cf-fab-btn');
-  const panel = document.getElementById('cf-widget-panel');
-  const closeBtn = document.getElementById('cf-panel-close');
-  const searchInput = document.getElementById('cf-widget-search');
-  const contentContainer = document.getElementById('cf-widget-content');
-  const askForm = document.getElementById('cf-widget-ask-form');
-  const askInput = document.getElementById('cf-widget-ask-input');
-  const toast = document.getElementById('cf-widget-toast');
-
-  // Toggle Panel Action
-  function togglePanel() {
-    const isOpen = panel.classList.toggle('active');
-    fabBtn.classList.toggle('active', isOpen);
-    if (isOpen) {
-      searchInput.focus();
+  function renderFaqs(faqs) {
+    if (!faqs.length) {
+      bodyEl.innerHTML = '<div class="cf-empty">No FAQs yet. Ask a question below!</div>';
+      return;
     }
+    bodyEl.innerHTML = faqs
+      .map((f) => {
+        const isPending = f.status === 'pending' || f.pendingSync;
+        const question = escapeHtml(f.question || f.title || 'Untitled');
+        const snippet = f.answer ? escapeHtml(f.answer.slice(0, 80)) : (isPending ? '<em>Pending sync…</em>' : '<em>No answer yet</em>');
+        return `<div class="cf-item${isPending ? ' pending' : ''}" data-id="${escapeHtml(f.id || '')}">
+          <h4>${question}</h4>
+          <p>${snippet}</p>
+        </div>`;
+      })
+      .join('');
   }
 
-  fabBtn.addEventListener('click', togglePanel);
-  closeBtn.addEventListener('click', togglePanel);
-
-  // Fetch FAQs and Queries from API
   async function fetchFaqsAndQueries() {
-    const unsynced = widgetReadUnsynced();
-
     try {
-      const [faqResponse, queryResponse] = await Promise.all([
-        fetch(`${API_BASE}/api/faqs`),
-        fetch(`${API_BASE}/api/queries`)
+      const [faqRes, queryRes] = await Promise.all([
+        fetch(`${API_BASE}/api/faqs`, { headers: { ...WIDGET_HEADERS } }),
+        fetch(`${API_BASE}/api/queries`, { headers: { ...WIDGET_HEADERS } }),
       ]);
+      if (!faqRes.ok || !queryRes.ok) throw new Error('API responded with non-OK status');
 
-      const faqPayload = await faqResponse.json();
-      const queryPayload = await queryResponse.json();
+      const [faqs, queries] = await Promise.all([faqRes.json(), queryRes.json()]);
+      const serverFaqs = [
+        ...((faqs.data || []).map((f) => ({ ...f, sourceType: 'faq' }))),
+        ...((queries.data || []).map((q) => ({
+          id: q._id,
+          sourceType: 'query',
+          question: q.question || q.title,
+          answer: q.answer,
+          status: q.status || 'answered',
+        }))),
+      ];
 
-      const faqs = widgetExtractArray(faqPayload).map(widgetNormalizeFaq);
-      const queries = widgetExtractArray(queryPayload).map(widgetNormalizeQuery);
-
-      activeFaqs = widgetMergeItems(unsynced, queries, faqs);
-
-      if (activeFaqs.length === 0) {
-        activeFaqs = fallbackFaqs;
-      }
-
+      const unsynced = widgetReadUnsynced();
+      activeFaqs = widgetMergeItems(serverFaqs, unsynced);
       renderFaqs(activeFaqs);
-    } catch (error) {
-      console.warn("Widget API failed, using unsynced/fallback data:", error);
-      activeFaqs = widgetMergeItems(unsynced, fallbackFaqs);
+    } catch (err) {
+      console.warn('CrowdFAQ widget: falling back to local cache.', err);
+      activeFaqs = widgetReadUnsynced();
       renderFaqs(activeFaqs);
     }
   }
 
-  // Render FAQ List
-  function renderFaqs(items) {
-    if (items.length === 0) {
-      contentContainer.innerHTML = `
-        <div class="cf-empty-state">
-          No FAQs match your search query.
-        </div>
-      `;
-      return;
+  // Open / close behaviour
+  launcher.addEventListener('click', () => panel.classList.toggle('open'));
+  closeBtn.addEventListener('click', () => panel.classList.remove('open'));
+
+  // Item click -> navigate to FAQ page when available
+  bodyEl.addEventListener('click', (e) => {
+    const item = e.target.closest('.cf-item');
+    if (!item) return;
+    const id = item.getAttribute('data-id');
+    if (id && id.startsWith('local-')) {
+      showToast('This question is queued for sync.', 'info');
     }
-
-    contentContainer.innerHTML = '';
-    items.forEach(item => {
-      const faqCard = document.createElement('div');
-      faqCard.className = 'cf-faq-item';
-      
-      faqCard.innerHTML = `
-        <div class="cf-faq-q">
-          <span class="cf-faq-q-text">${escapeHtml(item.question)}</span>
-          <svg class="cf-faq-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </div>
-        <div class="cf-faq-a">
-          <div class="cf-faq-a-inner">
-            ${escapeHtml(item.answer || 'This question is currently pending community response.')}
-          </div>
-        </div>
-      `;
-
-      // Accordion click listener
-      const q = faqCard.querySelector('.cf-faq-q');
-      const a = faqCard.querySelector('.cf-faq-a');
-      
-      q.addEventListener('click', () => {
-        const isOpen = faqCard.classList.toggle('open');
-        if (isOpen) {
-          a.style.maxHeight = a.scrollHeight + 'px';
-        } else {
-          a.style.maxHeight = '0px';
-        }
-        
-        // Auto-close sibling accordions
-        const siblings = contentContainer.querySelectorAll('.cf-faq-item');
-        siblings.forEach(sib => {
-          if (sib !== faqCard && sib.classList.contains('open')) {
-            sib.classList.remove('open');
-            sib.querySelector('.cf-faq-a').style.maxHeight = '0px';
-          }
-        });
-      });
-
-      contentContainer.appendChild(faqCard);
-    });
-  }
-
-  // Filter FAQs on Search
-  searchInput.addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase().trim();
-    if (!term) {
-      renderFaqs(activeFaqs);
-      return;
-    }
-
-    const filtered = activeFaqs.filter(faq => 
-      faq.question.toLowerCase().includes(term) || 
-      (faq.answer && faq.answer.toLowerCase().includes(term))
-    );
-    renderFaqs(filtered);
   });
 
-  // Submit new Query to Backend
-  askForm.addEventListener('submit', async (e) => {
+  // Submit new question
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const questionText = askInput.value.trim();
     if (!questionText) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending…';
 
     const tempQuestion = {
       id: `local-${Date.now()}`,
@@ -667,12 +193,12 @@
     try {
       const response = await fetch(`${API_BASE}/api/queries`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: questionText })
+        headers: { ...WIDGET_HEADERS },
+        body: JSON.stringify({ question: questionText, siteId })
       });
 
       if (!response.ok) throw new Error('API server rejected request');
-      
+
       const remainingUnsynced = widgetReadUnsynced().filter((item) => item.id !== tempQuestion.id);
       widgetWriteUnsynced(remainingUnsynced);
 
@@ -682,10 +208,12 @@
     } catch (err) {
       console.error('Failed to submit question to backend:', err);
       showToast('Offline Mode: Question saved locally!', 'success');
-      
       activeFaqs = widgetMergeItems([tempQuestion], activeFaqs);
       renderFaqs(activeFaqs);
       askInput.value = '';
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Ask';
     }
   });
 
@@ -695,7 +223,7 @@
     clearTimeout(toastTimeout);
     toast.textContent = message;
     toast.className = `cf-toast ${type} show`;
-    
+
     toastTimeout = setTimeout(() => {
       toast.classList.remove('show');
     }, 3500);
@@ -705,10 +233,10 @@
   function escapeHtml(text) {
     if (!text) return '';
     const map = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
+      '&': '&',
+      '<': '<',
+      '>': '>',
+      '"': '"',
       "'": '&#039;'
     };
     return text.replace(/[&<>"']/g, function(m) { return map[m]; });
