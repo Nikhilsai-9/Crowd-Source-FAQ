@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -21,18 +21,18 @@ function Login() {
   }, [email, password]);
 
   // Display backend errors in toasts
-  useEffect(() => {
-    if (error) {
-      showToast(error, "error");
-    }
-  }, [error]);
-
-  const showToast = (message, type = "error") => {
+  const showToast = useCallback((message, type = "error") => {
     setToast({ show: true, message, type });
     setTimeout(() => {
       setToast({ show: false, message: "", type: "error" });
     }, 4000);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (error) {
+      showToast(error, "error");
+    }
+  }, [error, showToast]);
 
   const validateForm = () => {
     if (!email.trim()) {

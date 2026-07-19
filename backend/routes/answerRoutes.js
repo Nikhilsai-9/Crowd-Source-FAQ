@@ -7,6 +7,7 @@ const { isMongoAvailable } = require("../db/mongo");
 const Answer = require("../models/Answer");
 const FAQ = require("../models/FAQ");
 const UserQuery = require("../models/UserQuery");
+const Notification = require("../models/Notification");
 const { trackEvent } = require("../services/eventService");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { canDeleteResource } = require("../middleware/ownership");

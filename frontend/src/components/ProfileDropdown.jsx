@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFAQ } from "../context/FAQContext";
 import "./ProfileDropdown.css";
 import { Link, useNavigate } from "react-router-dom";
@@ -59,18 +59,8 @@ function ProfileDropdown({ isOpen, onClose, onLogout }) {
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
-  if (!user) return null;
-
-  // Retrieve current user dynamically from FAQ Context (contributors list) or fall back to AuthContext properties
-  const currentUser = contributors.find((c) => c.name === user.name) || {
-    name: user.name,
-    avatar: user.name.charAt(0).toUpperCase(),
-    questions: user.questionsCount || 0,
-    answers: user.answersCount || 0,
-    reputation: user.reputation || 0,
-  };
-
-  // Attach outside click listener
+  // Attach outside click listener. Hooks must always run in the same order on every render,
+  // so this effect is declared *before* any conditional returns.
   useEffect(() => {
     const handleOutsideClick = (e) => {
       // If the target is the avatar button, let Topbar's own toggle handler manage it
@@ -83,89 +73,99 @@ function ProfileDropdown({ isOpen, onClose, onLogout }) {
     if (isOpen) {
       document.addEventListener("mousedown", handleOutsideClick);
     }
+
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
     };
   }, [isOpen, onClose]);
 
+  if (!user) return null;
+
+  // Retrieve current user dynamically from FAQ Context (contributors list) or fall back to AuthContext properties
+  const currentUser = contributors.find((c) => c.name === user.name) || {
+    name: user.name,
+    avatar: user.name.charAt(0).toUpperCase(),
+    questions: user.questionsCount || 0,
+    answers: user.answersCount || 0,
+    reputation: user.reputation || 0,
+  };
+
+  const handleLogoutClick = () => {
+    onClose();
+    if (typeof onLogout === "function") {
+      onLogout();
+      return;
+    }
+    logout();
+    navigate("/login");
+  };
+
   return (
-    <div className={`profile-dropdown ${isOpen ? "open" : ""}`} ref={dropdownRef}>
-      {/* User Header */}
+    <div className="profile-dropdown" ref={dropdownRef}>
       <div className="profile-dropdown-header">
-        <div className="profile-dropdown-avatar">{currentUser.avatar}</div>
-        <div className="profile-dropdown-info">
-          <h4>{currentUser.name}</h4>
-          <p>{user.email}</p>
+        <div className="profile-avatar-large">
+          {currentUser.avatar || user.name.charAt(0).toUpperCase()}
+        </div>
+        <div className="profile-info">
+          <span className="profile-name">{user.name}</span>
+          <span className="profile-email">{user.email || ""}</span>
         </div>
       </div>
 
-      {/* User Stats Grid */}
-      <div className="profile-dropdown-stats">
-        <div className="profile-stat-box">
-          <span className="stat-val">{currentUser.questions}</span>
-          <span className="stat-lbl">Questions</span>
+      <div className="profile-stats-row">
+        <div className="profile-stat">
+          <span className="profile-stat-num">{currentUser.questions}</span>
+          <span className="profile-stat-label">Questions</span>
         </div>
-        <div className="profile-stat-box">
-          <span className="stat-val">{currentUser.answers}</span>
-          <span className="stat-lbl">Answers</span>
+        <div className="profile-stat">
+          <span className="profile-stat-num">{currentUser.answers}</span>
+          <span className="profile-stat-label">Answers</span>
         </div>
-        <div className="profile-stat-box">
-          <span className="stat-val">{currentUser.reputation.toLocaleString()}</span>
-          <span className="stat-lbl">Reputation</span>
+        <div className="profile-stat">
+          <span className="profile-stat-num">{currentUser.reputation}</span>
+          <span className="profile-stat-label">Reputation</span>
         </div>
       </div>
 
-      {/* Dropdown Menu Items */}
-      <ul className="profile-dropdown-menu">
+      <ul className="profile-menu">
         <li>
-          <Link to="/profile" onClick={onClose}>
+          <Link to="/profile" className="profile-menu-item" onClick={onClose}>
             <UserIcon />
-            <span>My Profile</span>
+            <span>Your Profile</span>
           </Link>
         </li>
-        {user && (user.role === "admin" || user.role === "moderator") && (
-          <li>
-            <Link to="/admin" onClick={onClose}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: "8px" }}>
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <line x1="9" y1="3" x2="9" y2="21" />
-              </svg>
-              <span>Admin Console</span>
-            </Link>
-          </li>
-        )}
         <li>
-          <a href="#questions" onClick={(e) => { e.preventDefault(); onClose(); }}>
+          <Link to="/messages" className="profile-menu-item" onClick={onClose}>
             <MessageSquareIcon />
-            <span>My Questions</span>
-          </a>
+            <span>Messages</span>
+          </Link>
         </li>
         <li>
-          <a href="#bookmarks" onClick={(e) => { e.preventDefault(); onClose(); }}>
+          <Link to="/bookmarks" className="profile-menu-item" onClick={onClose}>
             <BookmarkIcon />
             <span>Bookmarks</span>
-          </a>
+          </Link>
         </li>
         <li>
-          <a href="#settings" onClick={(e) => { e.preventDefault(); onClose(); }}>
+          <Link to="/settings" className="profile-menu-item" onClick={onClose}>
             <SettingsIcon />
             <span>Settings</span>
-          </a>
+          </Link>
         </li>
         <li>
-          <a href="#shortcuts" onClick={(e) => { e.preventDefault(); onClose(); }}>
+          <button type="button" className="profile-menu-item" onClick={onClose}>
             <KeyboardIcon />
             <span>Keyboard Shortcuts</span>
-          </a>
-        </li>
-        <li className="dropdown-divider"></li>
-        <li>
-          <a href="#logout" className="logout-btn" onClick={(e) => { e.preventDefault(); if (onLogout) { onLogout(); } else { logout(); navigate("/"); } onClose(); }}>
-            <LogOutIcon />
-            <span>Sign Out</span>
-          </a>
+          </button>
         </li>
       </ul>
+
+      <div className="profile-dropdown-footer">
+        <button type="button" className="profile-logout-btn" onClick={handleLogoutClick}>
+          <LogOutIcon />
+          <span>Sign Out</span>
+        </button>
+      </div>
     </div>
   );
 }

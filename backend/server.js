@@ -151,6 +151,10 @@ app.use(errorHandler);
 async function bootstrap() {
   await connectMongo();
 
+  if (process.env.NODE_ENV !== "production") {
+    await connectSQLite();
+  }
+
   enqueueSyncPipeline();
   startSyncPipeline();
 

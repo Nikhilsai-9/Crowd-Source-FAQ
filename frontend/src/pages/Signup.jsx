@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -27,11 +27,17 @@ function Signup() {
   }, [name, username, email, password, confirmPassword, termsAccepted]);
 
   // Display backend errors in toasts
+  const showToast = useCallback((message, type = "error") => {
+    setToast({ show: true, message, type });
+    setTimeout(() => {
+      setToast({ show: false, message: "", type: "error" });
+    }, 4000);
+  }, []);
   useEffect(() => {
     if (error) {
       showToast(error, "error");
     }
-  }, [error]);
+  }, [error, showToast]);
 
   // Check password strength live
   useEffect(() => {
@@ -55,12 +61,6 @@ function Signup() {
     }
   }, [password]);
 
-  const showToast = (message, type = "error") => {
-    setToast({ show: true, message, type });
-    setTimeout(() => {
-      setToast({ show: false, message: "", type: "error" });
-    }, 4000);
-  };
 
   const validateForm = () => {
     if (!name.trim()) {
