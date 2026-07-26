@@ -1,10 +1,18 @@
 const mongoose = require("mongoose");
+const dns = require("dns");
 
 let mongoAvailable = false;
 
 async function connectMongo() {
+  const uri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/crowdfaq";
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    try {
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+    } catch {
+      // Ignore dns setServers errors if environment restricts it
+    }
+
+    await mongoose.connect(uri);
 
     mongoAvailable = true;
     console.log("MongoDB connected");
@@ -12,7 +20,7 @@ async function connectMongo() {
 
     mongoose.connection.on("disconnected", () => {
       mongoAvailable = false;
-      console.warn("MongoDB disconnected. SQLite fallback active.");
+      console.warn("MongoDB disconnected.");
     });
 
     mongoose.connection.on("reconnected", () => {
@@ -26,8 +34,7 @@ async function connectMongo() {
     });
   } catch (error) {
     mongoAvailable = false;
-    console.error("MongoDB connection failed. SQLite fallback active.");
-    console.error(error.message);
+    console.error("MongoDB connection failed:", error.message);
   }
 }
 

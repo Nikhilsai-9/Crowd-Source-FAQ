@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
+import GoogleAuthModal from "../components/GoogleAuthModal";
+
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -10,10 +12,26 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [toast, setToast] = useState({ show: false, message: "", type: "error" });
+  const [showGoogleModal, setShowGoogleModal] = useState(false);
 
   const { login, loading, error } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+
+  const handleGoogleSuccess = (userObj, token) => {
+    setShowGoogleModal(false);
+    login(userObj, token);
+    showToast("Signed in with Google successfully!", "success");
+    setTimeout(() => navigate("/dashboard"), 800);
+  };
+
+  const handleGoogleError = (errMessage) => {
+    showToast(errMessage, "error");
+  };
+
+  const handleGoogleSignIn = () => {
+    setShowGoogleModal(true);
+  };
 
   // Clear validation errors on inputs change
   useEffect(() => {
@@ -70,10 +88,6 @@ function Login() {
       }
       setTimeout(() => navigate("/dashboard"), 800);
     }
-  };
-
-  const handleGoogleSignIn = () => {
-    showToast("Google Authentication is currently unavailable. Operating in local mode.", "error");
   };
 
   // Restore remembered email on boot
@@ -337,6 +351,12 @@ function Login() {
         </div>
       </div>
         </div>
+        <GoogleAuthModal
+          isOpen={showGoogleModal}
+          onClose={() => setShowGoogleModal(false)}
+          onSuccess={handleGoogleSuccess}
+          onError={handleGoogleError}
+        />
       </div>
     </div>
   );

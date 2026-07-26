@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 
+import GoogleAuthModal from "../components/GoogleAuthModal";
+
 function Signup() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -15,11 +17,27 @@ function Signup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [toast, setToast] = useState({ show: false, message: "", type: "error" });
+  const [showGoogleModal, setShowGoogleModal] = useState(false);
   const [pwdStrength, setPwdStrength] = useState({ score: 0, label: "Empty", color: "transparent", width: "0%" });
 
-  const { signup, loading, error } = useAuth();
+  const { login, signup, loading, error } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+
+  const handleGoogleSuccess = (userObj, token) => {
+    setShowGoogleModal(false);
+    login(userObj, token);
+    showToast("Signed in with Google successfully!", "success");
+    setTimeout(() => navigate("/dashboard"), 800);
+  };
+
+  const handleGoogleError = (errMessage) => {
+    showToast(errMessage, "error");
+  };
+
+  const handleGoogleSignIn = () => {
+    setShowGoogleModal(true);
+  };
 
   // Clear validation error on inputs change
   useEffect(() => {
@@ -410,12 +428,30 @@ function Signup() {
           </button>
         </form>
 
+        <div className="auth-divider">or</div>
+
+        <button type="button" className="auth-google-btn" onClick={handleGoogleSignIn} tabIndex={12}>
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v3.927h6.6c-.29 1.5-.143 3.01-.84 4.02l3.415 2.65c2-1.84 3.57-4.55 3.57-8.527z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.97-1.08 7.96-2.91l-3.41-2.65c-.95.63-2.16 1-3.55 1-2.73 0-5.05-1.84-5.87-4.31l-3.53 2.73C3.25 21.05 7.29 24 12 24z"/>
+            <path fill="#FBBC05" d="M6.13 15.13A7.17 7.17 0 0 1 5.73 12c0-1.1.18-2.17.5-3.17l-3.53-2.73A11.95 11.95 0 0 0 1 12c0 2.22.6 4.3 1.7 6.13l3.43-3z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.96 1.19 15.24 0 12 0 7.29 0 3.25 2.95 1.7 7.1l3.53 2.73c.82-2.47 3.14-4.31 5.87-4.31z"/>
+          </svg>
+          Sign up with Google
+        </button>
+
         <div className="auth-switch">
           Already have an account? 
-          <Link to="/login" className="auth-switch-link" tabIndex={12}>Sign In</Link>
+          <Link to="/login" className="auth-switch-link" tabIndex={13}>Sign In</Link>
         </div>
       </div>
         </div>
+        <GoogleAuthModal
+          isOpen={showGoogleModal}
+          onClose={() => setShowGoogleModal(false)}
+          onSuccess={handleGoogleSuccess}
+          onError={handleGoogleError}
+        />
       </div>
     </div>
   );

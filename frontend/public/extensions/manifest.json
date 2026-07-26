@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "CrowdFAQ Browser Assistant",
+  "version": "1.0.0",
+  "description": "Instant crowdsourced FAQ lookup, instant answers, and community support in your browser.",
+  "icons": {
+    "16": "icons.svg",
+    "48": "icons.svg",
+    "128": "icons.svg"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CrowdFAQ Assistant"
+  },
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:5000/*"
+  ]
+}

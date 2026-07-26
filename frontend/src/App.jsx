@@ -12,6 +12,7 @@ import Landing from "./pages/Landing";
 import Subscription from "./pages/Subscription";
 import Admin from "./pages/Admin";
 import HelpCenter from "./pages/HelpCenter";
+import LearningPaths from "./pages/LearningPaths";
 import ChatWidget from "./components/ChatWidget";
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
         <Route path="/questions/:id" element={<QuestionDetail />} />
         <Route path="/categories" element={<Categories />} />
         <Route path="/contributors" element={<Contributors />} />
+        <Route path="/learning-paths" element={<LearningPaths />} />
         <Route path="/bookmarks" element={<Bookmarks />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/login" element={<Login />} />

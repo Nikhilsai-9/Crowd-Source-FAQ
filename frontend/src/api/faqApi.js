@@ -292,4 +292,41 @@ export async function queryGraphQL(query, variables = {}) {
   });
 }
 
+export async function googleAuth(googleData) {
+  return request("/auth/google", {
+    method: "POST",
+    body: JSON.stringify(googleData)
+  });
+}
+
+export async function fetchContributorLeaderboard(limit = 20, offset = 0) {
+  return request(`/contributors/leaderboard?limit=${limit}&offset=${offset}`);
+}
+
+export async function fetchLearningPaths() {
+  return request("/learning-paths");
+}
+
+export async function fetchLearningPathDetail(id) {
+  return request(`/learning-paths/${id}`);
+}
+
+export async function createLearningPath(data) {
+  return request("/learning-paths", {
+    method: "POST",
+    body: JSON.stringify(data)
+  });
+}
+
+export async function fetchFaqRecommendations(limit = 10) {
+  return request(`/recommendations/faqs?limit=${limit}`);
+}
+
+export async function submitSupportTicket(ticketData) {
+  return request("/support/ticket", {
+    method: "POST",
+    body: JSON.stringify(ticketData)
+  });
+}
+
 

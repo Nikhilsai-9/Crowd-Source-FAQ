@@ -5,68 +5,40 @@ const jwt = require("jsonwebtoken");
 
 describe("notification route regression", () => {
   let app;
-  let db;
   let token;
   let userId;
-  const testDbPath = path.join(__dirname, "test_notification_regression.sqlite");
 
   beforeAll(async () => {
+    require("dotenv").config();
     process.env.NODE_ENV = "test";
     process.env.JWT_SECRET = "test_secret";
-    process.env.SQLITE_PATH = testDbPath;
     
     jest.resetModules();
 
-    const { connectSQLite, getSQLiteDb } = require("../db/sqlite");
-    await connectSQLite();
-    db = getSQLiteDb();
-
-    const { connectMongo, isMongoAvailable } = require("../db/mongo");
+    const { connectMongo } = require("../db/mongo");
     await connectMongo();
 
     app = require("../server");
 
     // Seed User
-    if (isMongoAvailable()) {
-      const User = require("../models/User");
-      const user = await User.create({
-        name: "Notif User",
-        email: "notif_user@example.com",
-        password: "hashed_password"
-      });
-      userId = user._id.toString();
-    } else {
-      await db.run(
-        `INSERT OR IGNORE INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)`,
-        2001,
-        "Notif User",
-        "notif_user@example.com",
-        "hashed_password",
-        "student"
-      );
-      userId = "2001";
-    }
+    const User = require("../models/User");
+    const user = await User.create({
+      name: "Notif User",
+      email: `notif_user_${Date.now()}@example.com`,
+      passwordHash: "hashed_password"
+    });
+    userId = user._id.toString();
 
     token = jwt.sign({ id: userId }, "test_secret");
   });
 
   afterAll(async () => {
-    const { isMongoAvailable } = require("../db/mongo");
-    if (isMongoAvailable()) {
-      const User = require("../models/User");
-      await User.deleteOne({ _id: userId }).catch(() => {});
-    }
+    const User = require("../models/User");
+    await User.deleteOne({ _id: userId }).catch(() => {});
 
     const mongoose = require("mongoose");
     if (mongoose.connection.readyState !== 0) {
       await mongoose.disconnect();
-    }
-    if (fs.existsSync(testDbPath)) {
-      try {
-        fs.unlinkSync(testDbPath);
-      } catch (err) {
-        // ignore
-      }
     }
   });
 
@@ -102,7 +74,7 @@ describe("notification route regression", () => {
     expect(response.body.data).toBeDefined();
     expect(response.body.data.length).toBeGreaterThan(0);
     
-    const notifObj = response.body.data.find(n => n.id === notificationId);
+    const notifObj = response.body.data.find(n => String(n._id || n.id) === String(notificationId));
     expect(notifObj).toBeDefined();
     expect(notifObj.userId).toBe(userId);
     expect(notifObj.message).toBe("You have a new answer.");
@@ -211,8 +183,8 @@ describe("notification route regression", () => {
       .send();
 
     expect(getResponse.status).toBe(200);
-    const updatedN1 = getResponse.body.data.find(n => n.id === notif1Id);
-    const updatedN2 = getResponse.body.data.find(n => n.id === notif2Id);
+    const updatedN1 = getResponse.body.data.find(n => String(n._id || n.id) === String(notif1Id));
+    const updatedN2 = getResponse.body.data.find(n => String(n._id || n.id) === String(notif2Id));
     expect(updatedN1.isRead).toBe(true);
     expect(updatedN2.isRead).toBe(false);
 
@@ -230,8 +202,8 @@ describe("notification route regression", () => {
       const User = require("../models/User");
       const userB = await User.create({
         name: "User B",
-        email: "user_b@example.com",
-        password: "hashed_password"
+        email: `user_b_${Date.now()}@example.com`,
+        passwordHash: "hashed_password"
       });
       userBId = userB._id.toString();
     } else {

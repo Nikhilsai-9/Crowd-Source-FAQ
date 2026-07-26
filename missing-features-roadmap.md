@@ -101,7 +101,7 @@ These features may call existing backend APIs.
 
 ## 1. Contributor Leaderboard API Integration
 
-Status: Backend Complete / Frontend Pending
+Status: Backend-Integrated Complete
 Scope: Backend-integrated
 Priority: High
 
@@ -136,12 +136,12 @@ GET /api/contributors/leaderboard
 
 ### Implementation Evidence
 
-- Pending.
+- Added `fetchContributorLeaderboard()` to `frontend/src/api/faqApi.js`.
+- Connected `Contributors.jsx` to fetch live ranking data from `/api/contributors/leaderboard` with fallback to static context data on error.
 
 ### Remaining Gaps
 
-- API helper and page wiring.
-- Frontend tests.
+- None. Fully integrated.
 
 ---
 

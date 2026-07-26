@@ -28,6 +28,7 @@
     "mongoose": "^8.0.0",
     "morgan": "^1.11.0",
     "multer": "^2.2.0",
+    "nodemailer": "^9.0.3",
     "pdf-parse": "^1.1.1",
     "pdfkit": "^0.19.1",
     "swagger-ui-express": "^5.0.1",

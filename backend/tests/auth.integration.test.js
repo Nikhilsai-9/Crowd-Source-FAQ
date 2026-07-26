@@ -4,17 +4,12 @@ const fs = require("fs");
 
 describe("auth integration", () => {
   let app;
-  const testDbPath = path.join(__dirname, "test_auth_integration.sqlite");
 
   beforeAll(async () => {
     process.env.NODE_ENV = "test";
     process.env.JWT_SECRET = "test_secret";
-    process.env.SQLITE_PATH = testDbPath;
     
     jest.resetModules();
-
-    const { connectSQLite } = require("../db/sqlite");
-    await connectSQLite();
 
     app = require("../server");
   });
@@ -23,13 +18,6 @@ describe("auth integration", () => {
     const mongoose = require("mongoose");
     if (mongoose.connection.readyState !== 0) {
       await mongoose.disconnect();
-    }
-    if (fs.existsSync(testDbPath)) {
-      try {
-        fs.unlinkSync(testDbPath);
-      } catch (err) {
-        // ignore
-      }
     }
   });
 

@@ -8,6 +8,7 @@ import Topbar from "../components/Topbar";
 import AskQuestionModal from "../components/AskQuestionModal";
 import LogoutModal from "../components/LogoutModal";
 import { useFAQ } from "../context/FAQContext";
+import RecommendedFaqsWidget from "../components/RecommendedFaqsWidget";
 
 function Dashboard() {
   const [showModal, setShowModal] = useState(false);
@@ -61,6 +62,8 @@ function Dashboard() {
                   ))}
                 </ul>
               </div>
+
+              <RecommendedFaqsWidget />
             </div>
           </div>
         </main>

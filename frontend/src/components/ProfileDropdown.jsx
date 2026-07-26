@@ -24,26 +24,7 @@ const BookmarkIcon = () => (
   </svg>
 );
 
-const SettingsIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-  </svg>
-);
 
-const KeyboardIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="2" y="4" width="20" height="16" rx="2" ry="2" />
-    <line x1="6" y1="8" x2="6" y2="8" />
-    <line x1="10" y1="8" x2="10" y2="8" />
-    <line x1="14" y1="8" x2="14" y2="8" />
-    <line x1="18" y1="8" x2="18" y2="8" />
-    <line x1="6" y1="12" x2="6" y2="12" />
-    <line x1="18" y1="12" x2="18" y2="12" />
-    <line x1="7" y1="16" x2="17" y2="16" />
-    <line x1="10" y1="12" x2="14" y2="12" />
-  </svg>
-);
 
 const LogOutIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -101,71 +82,59 @@ function ProfileDropdown({ isOpen, onClose, onLogout }) {
   };
 
   return (
-    <div className="profile-dropdown" ref={dropdownRef}>
+    <div className={`profile-dropdown ${isOpen ? "open" : ""}`} ref={dropdownRef}>
       <div className="profile-dropdown-header">
-        <div className="profile-avatar-large">
+        <div className="profile-dropdown-avatar">
           {currentUser.avatar || user.name.charAt(0).toUpperCase()}
         </div>
-        <div className="profile-info">
-          <span className="profile-name">{user.name}</span>
-          <span className="profile-email">{user.email || ""}</span>
+        <div className="profile-dropdown-info">
+          <h4>{user.name}</h4>
+          <p>{user.email || "Member"}</p>
         </div>
       </div>
 
-      <div className="profile-stats-row">
-        <div className="profile-stat">
-          <span className="profile-stat-num">{currentUser.questions}</span>
-          <span className="profile-stat-label">Questions</span>
+      <div className="profile-dropdown-stats">
+        <div className="profile-stat-box">
+          <span className="stat-val">{currentUser.questions}</span>
+          <span className="stat-lbl">Questions</span>
         </div>
-        <div className="profile-stat">
-          <span className="profile-stat-num">{currentUser.answers}</span>
-          <span className="profile-stat-label">Answers</span>
+        <div className="profile-stat-box">
+          <span className="stat-val">{currentUser.answers}</span>
+          <span className="stat-lbl">Answers</span>
         </div>
-        <div className="profile-stat">
-          <span className="profile-stat-num">{currentUser.reputation}</span>
-          <span className="profile-stat-label">Reputation</span>
+        <div className="profile-stat-box">
+          <span className="stat-val">{currentUser.reputation}</span>
+          <span className="stat-lbl">Reputation</span>
         </div>
       </div>
 
-      <ul className="profile-menu">
+      <ul className="profile-dropdown-menu">
         <li>
-          <Link to="/profile" className="profile-menu-item" onClick={onClose}>
+          <Link to="/profile" onClick={onClose}>
             <UserIcon />
             <span>Your Profile</span>
           </Link>
         </li>
         <li>
-          <Link to="/messages" className="profile-menu-item" onClick={onClose}>
-            <MessageSquareIcon />
-            <span>Messages</span>
-          </Link>
-        </li>
-        <li>
-          <Link to="/bookmarks" className="profile-menu-item" onClick={onClose}>
+          <Link to="/bookmarks" onClick={onClose}>
             <BookmarkIcon />
             <span>Bookmarks</span>
           </Link>
         </li>
         <li>
-          <Link to="/settings" className="profile-menu-item" onClick={onClose}>
-            <SettingsIcon />
-            <span>Settings</span>
+          <Link to="/help" onClick={onClose}>
+            <MessageSquareIcon />
+            <span>Help Center</span>
           </Link>
         </li>
+        <li className="dropdown-divider" />
         <li>
-          <button type="button" className="profile-menu-item" onClick={onClose}>
-            <KeyboardIcon />
-            <span>Keyboard Shortcuts</span>
+          <button type="button" className="logout-btn" onClick={handleLogoutClick} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+            <LogOutIcon />
+            <span>Sign Out</span>
           </button>
         </li>
       </ul>
-
-      <div className="profile-dropdown-footer">
-        <button type="button" className="profile-logout-btn" onClick={handleLogoutClick}>
-          <LogOutIcon />
-          <span>Sign Out</span>
-        </button>
-      </div>
     </div>
   );
 }

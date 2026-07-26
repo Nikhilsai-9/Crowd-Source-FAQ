@@ -2,12 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
+import ExtensionModal from "../components/ExtensionModal";
 
 function Landing() {
   const { theme, toggleTheme } = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
   const observerRef = useRef(null);
+
+  const [extModalOpen, setExtModalOpen] = useState(false);
+  const [extModalBrowser, setExtModalBrowser] = useState("chrome");
+
+  const openExtensionModal = (browser) => {
+    setExtModalBrowser(browser);
+    setExtModalOpen(true);
+  };
 
   // Live Simulator States
   const [messages, setMessages] = useState([
@@ -450,11 +459,11 @@ function Landing() {
         <div className="landing-extension-banner-container">
           <h2 className="landing-extension-banner-title">⚡ Available as a Browser Extension — Get CrowdFAQ answers anywhere on the web</h2>
           <div className="landing-extension-banner-btns">
-            <button className="btn btn-chrome" onClick={() => alert('Chrome Extension download starts soon!')}>
+            <button className="btn btn-chrome" onClick={() => openExtensionModal("chrome")}>
               <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24" style={{ marginRight: "8px" }}><path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm0 3.6c2.3 0 4.3.9 5.8 2.4l-7.7 7.7-3.9-3.9c-.8-.8-.8-2 0-2.8l1.4-1.4c.8-.8 2-.8 2.8 0l1.6 1.6 4.9-4.9c-1.4-1-3.1-1.6-4.9-1.6zm0 16.8c-4.6 0-8.4-3.8-8.4-8.4s3.8-8.4 8.4-8.4 8.4 3.8 8.4 8.4-3.8 8.4-8.4 8.4z"/></svg>
               Add to Chrome
             </button>
-            <button className="btn btn-firefox" onClick={() => alert('Firefox Add-on download starts soon!')}>
+            <button className="btn btn-firefox" onClick={() => openExtensionModal("firefox")}>
               <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24" style={{ marginRight: "8px" }}><path d="M12 0C5.37 0 0 5.37 0 12s5.37 12 12 12 12-5.37 12-12S18.63 0 12 0zm.8 4.2c.4 0 .8.1 1.2.3.8.4 1.4 1.1 1.7 2 .4.8.4 1.8.1 2.7l.5.3c1-.6 2.3-.9 3.5-.8-.8-2-2.3-3.6-4.2-4.5l-2.8 0zm-7.3 4c1-.8 2.3-1.3 3.6-1.3.8 0 1.6.2 2.3.6l-.3.6c-.6 1.1-.6 2.4-.1 3.5.4 1 1.2 1.8 2.2 2.2l-.6 1.1c-.8.8-1.9 1.3-3.1 1.3-2.2 0-4.1-1.5-4.6-3.6-.6-2 .1-4.1 1.6-4.4zm6.5 11.6c-4 0-7.3-3.3-7.3-7.3s3.3-7.3 7.3-7.3 7.3 3.3 7.3 7.3-3.3 7.3-7.3 7.3zm.8-11.4c-.4 0-.8.2-1.1.5-.3.3-.5.7-.5 1.1s.2.8.5 1.1c.3.3.7.5 1.1.5s.8-.2 1.1-.5c.3-.3.5-.7.5-1.1s-.2-.8-.5-1.1c-.3-.3-.7-.5-1.1-.5z"/></svg>
               Add to Firefox
             </button>
@@ -548,6 +557,12 @@ function Landing() {
           &copy; 2026 CrowdFAQ. All rights reserved.
         </div>
       </footer>
+
+      <ExtensionModal
+        isOpen={extModalOpen}
+        onClose={() => setExtModalOpen(false)}
+        targetBrowser={extModalBrowser}
+      />
     </div>
   );
 }

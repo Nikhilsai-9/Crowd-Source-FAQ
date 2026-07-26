@@ -1,17 +1,48 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 import AskQuestionModal from "../components/AskQuestionModal";
 import { useFAQ } from "../context/FAQContext";
 import LogoutModal from "../components/LogoutModal";
+import { fetchContributorLeaderboard } from "../api/faqApi";
 
 function Contributors() {
   const [showModal, setShowModal] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
-  const { contributors } = useFAQ();
+  const { contributors: staticContributors } = useFAQ();
+  const [apiContributors, setApiContributors] = useState(null);
+
+  useEffect(() => {
+    fetchContributorLeaderboard(20, 0)
+      .then((res) => {
+        if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
+          const mapped = res.data.map((u) => {
+            const reputation = u.reputation || 0;
+            let tier = "bronze";
+            if (reputation >= 1000) tier = "gold";
+            else if (reputation >= 500) tier = "silver";
+
+            return {
+              name: u.name,
+              avatar: u.avatar || u.name.charAt(0).toUpperCase(),
+              tier,
+              answers: u.answersCount || 0,
+              questions: u.questionsCount || 0,
+              reputation: u.reputation || 0
+            };
+          });
+          setApiContributors(mapped);
+        }
+      })
+      .catch(() => {
+        // Fallback to static context data on error
+      });
+  }, []);
+
+  const activeContributors = apiContributors || staticContributors;
 
   // Top 6 contributors for the cards
-  const topContributors = contributors.slice(0, 6).map((c, idx) => {
+  const topContributors = activeContributors.slice(0, 6).map((c, idx) => {
     const medals = ["🥇", "🥈", "🥉"];
     return {
       ...c,
@@ -21,7 +52,7 @@ function Contributors() {
   });
 
   // Top 10 contributors for the full leaderboard list
-  const leaderboard = contributors.slice(0, 10).map((c, idx) => ({
+  const leaderboard = activeContributors.slice(0, 10).map((c, idx) => ({
     ...c,
     rank: idx + 1
   }));

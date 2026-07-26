@@ -92,19 +92,7 @@ router.post("/signup", authLimiter, async (req, res) => {
         storage: "mongodb"
       };
 
-      // Also save to SQLite so credentials match offline
-      try {
-        const db = getSQLiteDb();
-        await db.run(
-          `INSERT INTO users (mongo_id, name, email, password_hash) VALUES (?, ?, ?, ?)`,
-          userId,
-          name.trim(),
-          normalizedEmail,
-          passwordHash
-        );
-      } catch (sqLiteErr) {
-        console.error("Failed to sync new user to SQLite fallback during signup:", sqLiteErr.message);
-      }
+
     } else {
       // Save only to SQLite fallback
       const db = getSQLiteDb();
@@ -190,34 +178,7 @@ router.post("/login", authLimiter, async (req, res) => {
       }
     }
 
-    // Fallback or secondary check on SQLite
-    const db = getSQLiteDb();
-    const sqliteUser = await db.get("SELECT * FROM users WHERE email = ?", normalizedEmail);
-    
-    if (sqliteUser) {
-      isMatch = await bcrypt.compare(password, sqliteUser.password_hash);
-      if (isMatch) {
-        const userId = sqliteUser.mongo_id || sqliteUser.id.toString();
-        const token = generateToken(userId);
-        
-        // If MongoDB became available and this SQLite user wasn't synced/found there, we could sync it later,
-        // but for now, log them in using fallback credentials.
-        const userObj = {
-          id: userId,
-          name: sqliteUser.name,
-          email: sqliteUser.email,
-          questionsCount: sqliteUser.questions_count,
-          answersCount: sqliteUser.answers_count,
-          reputation: sqliteUser.reputation,
-          storage: "sqlite"
-        };
-        return success(res, {
-          storage: "sqlite",
-          data: userObj,
-          meta: { token, user: userObj }
-        });
-      }
-    }
+
 
     return fail(res, {
       statusCode: 400,
@@ -229,6 +190,61 @@ router.post("/login", authLimiter, async (req, res) => {
       statusCode: 500,
       code: "INTERNAL_SERVER_ERROR",
       message: "Login failed",
+      details: error.message
+    });
+  }
+});
+
+// @route   POST api/auth/google
+// @desc    Authenticate with Google OAuth
+// @access  Public
+router.post("/google", async (req, res) => {
+  try {
+    const { email, name, picture, googleId } = req.body;
+
+    if (!email || !name) {
+      return fail(res, {
+        statusCode: 400,
+        code: "VALIDATION_ERROR",
+        message: "Email and name are required for Google authentication"
+      });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    let user = await User.findOne({ email: cleanEmail });
+
+    if (!user) {
+      const dummyHash = await bcrypt.hash(`google_${googleId || Date.now()}_${Math.random()}`, 10);
+      user = await User.create({
+        name: name.trim(),
+        email: cleanEmail,
+        passwordHash: dummyHash,
+        role: "student",
+        avatar: picture || undefined
+      });
+    }
+
+    const token = generateToken(user._id);
+    const userObj = {
+      id: user._id,
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      avatar: user.avatar,
+      storage: "mongodb"
+    };
+
+    return success(res, {
+      storage: "mongodb",
+      data: userObj,
+      meta: { token, user: userObj }
+    });
+  } catch (error) {
+    return fail(res, {
+      statusCode: 500,
+      code: "GOOGLE_AUTH_ERROR",
+      message: "Google authentication failed",
       details: error.message
     });
   }

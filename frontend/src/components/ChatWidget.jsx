@@ -128,14 +128,17 @@ function ChatWidget() {
       </button>
 
       {isOpen && (
-        <div className="chat-widget-panel" role="dialog" aria-label="AI FAQ chat">
-          <div className="chat-widget-header">
-            <div className="chat-widget-title">
-              <span className="chat-widget-status-dot" aria-hidden="true"></span>
-              <h3>AI Assistant</h3>
+        <div className="chat-window" role="dialog" aria-label="AI FAQ chat">
+          <div className="chat-header">
+            <div className="chat-header-title">
+              <span className="chat-pulse-dot" aria-hidden="true"></span>
+              <div>
+                <h4>AI Assistant</h4>
+                <span className="chat-header-subtitle">Online & Ready</span>
+              </div>
             </div>
             <button
-              className="chat-widget-close"
+              className="chat-close-btn"
               onClick={() => setIsOpen(false)}
               aria-label="Close chat"
             >
@@ -143,49 +146,47 @@ function ChatWidget() {
             </button>
           </div>
 
-          <div className="chat-widget-messages">
+          <div className="chat-messages">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
-                className={`chat-message chat-message-${msg.role}`}
+                className={`chat-msg-bubble ${msg.role}`}
               >
-                <div className="chat-message-content">
-                  {msg.role === "model"
-                    ? parseResponseWithCitations(msg.text, msg.citations)
-                    : msg.text}
-                </div>
+                {msg.role === "model"
+                  ? parseResponseWithCitations(msg.text, msg.citations)
+                  : msg.text}
               </div>
             ))}
             {loading && (
-              <div className="chat-message chat-message-model">
-                <div className="chat-message-content">
-                  <div className="chat-typing-indicator">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
+              <div className="chat-msg-bubble model">
+                <div className="typing-indicator">
+                  <span></span>
+                  <span></span>
+                  <span></span>
                 </div>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          <form onSubmit={handleSend} className="chat-widget-input">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask me anything..."
-              disabled={loading}
-              maxLength="500"
-            />
-            <button type="submit" disabled={loading || !input.trim()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-              </svg>
-            </button>
-          </form>
+          <div className="chat-footer">
+            <form onSubmit={handleSend} className="chat-input-form">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask me anything..."
+                disabled={loading}
+                maxLength="500"
+              />
+              <button type="submit" disabled={loading || !input.trim()}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+          </div>
         </div>
       )}
     </div>

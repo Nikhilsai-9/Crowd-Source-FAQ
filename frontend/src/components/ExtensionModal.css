@@ -1,0 +1,197 @@
+.ext-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.ext-modal-content {
+  width: 480px;
+  max-width: 90%;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dark .ext-modal-content {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ext-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.ext-modal-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #3b82f6;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.ext-modal-title h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ext-modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #64748b;
+}
+
+.ext-tab-buttons {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 8px;
+}
+
+.dark .ext-tab-buttons {
+  border-bottom-color: #1e293b;
+}
+
+.ext-tab-btn {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.dark .ext-tab-btn {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+.ext-tab-btn.active {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+.ext-download-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.dark .ext-download-box {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.ext-download-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.ext-filename {
+  font-weight: 600;
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.dark .ext-filename {
+  color: #f8fafc;
+}
+
+.ext-meta {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.ext-download-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: #10b981;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.ext-download-btn:hover {
+  background: #059669;
+}
+
+.ext-steps-container h4 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.ext-steps-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.6;
+}
+
+.dark .ext-steps-list {
+  color: #cbd5e1;
+}
+
+.ext-steps-list code {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+.ext-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ext-secondary-btn {
+  padding: 8px 16px;
+  background: #e2e8f0;
+  border: none;
+  border-radius: 8px;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dark .ext-secondary-btn {
+  background: #334155;
+  color: #f8fafc;
+}

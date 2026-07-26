@@ -36,6 +36,7 @@ const duplicateRoutes = require("./routes/duplicateRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const graphqlRoutes = require("./routes/graphqlRoutes");
 const bountyRoutes = require("./routes/bountyRoutes");
+const supportRoutes = require("./routes/supportRoutes");
 const { optionalAuth } = require("./middleware/auth");
 
 
@@ -142,6 +143,7 @@ app.use("/api/duplicates", duplicateRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/graphql", graphqlRoutes);
 app.use("/api/bounties", bountyRoutes);
+app.use("/api/support", supportRoutes);
 app.use("/api", aiRoutes);
 
 
@@ -150,10 +152,6 @@ app.use(errorHandler);
 
 async function bootstrap() {
   await connectMongo();
-
-  if (process.env.NODE_ENV !== "production") {
-    await connectSQLite();
-  }
 
   enqueueSyncPipeline();
   startSyncPipeline();

@@ -40,6 +40,8 @@ function QuestionDetail() {
   const [bountyAmount, setBountyAmount] = useState(50);
   const [showBountyForm, setShowBountyForm] = useState(false);
   const [bountyLoading, setBountyLoading] = useState(false);
+  const [editingAnswerId, setEditingAnswerId] = useState(null);
+  const [editAnswerText, setEditAnswerText] = useState("");
 
   const [followData, setFollowData] = useState({
     isFollowing: false,
@@ -661,7 +663,65 @@ function QuestionDetail() {
                       {answer.isBest && (
                         <span className="best-badge">✓ Best Answer</span>
                       )}
-                      <p className="answer-text">{answer.content}</p>
+                      {editingAnswerId === String(answer.id) ? (
+                        <div style={{ margin: "10px 0" }}>
+                          <textarea
+                            value={editAnswerText}
+                            onChange={(e) => setEditAnswerText(e.target.value)}
+                            style={{
+                              width: "100%",
+                              minHeight: "80px",
+                              padding: "10px",
+                              borderRadius: "8px",
+                              border: "1px solid var(--border)",
+                              background: "var(--bg-white)",
+                              color: "var(--text-primary)",
+                              fontSize: "14px"
+                            }}
+                          />
+                          <div style={{ display: "flex", gap: "8px", marginTop: "8px" }}>
+                            <button
+                              onClick={() => {
+                                if (editAnswerText.trim()) {
+                                  setAnswers((prev) =>
+                                    prev.map((a) =>
+                                      String(a.id) === String(answer.id) ? { ...a, content: editAnswerText.trim() } : a
+                                    )
+                                  );
+                                  setEditingAnswerId(null);
+                                }
+                              }}
+                              style={{
+                                padding: "6px 14px",
+                                borderRadius: "6px",
+                                border: "none",
+                                background: "#3b82f6",
+                                color: "#fff",
+                                fontWeight: "600",
+                                cursor: "pointer"
+                              }}
+                            >
+                              Save Edit
+                            </button>
+                            <button
+                              onClick={() => setEditingAnswerId(null)}
+                              style={{
+                                padding: "6px 14px",
+                                borderRadius: "6px",
+                                border: "1px solid var(--border)",
+                                background: "transparent",
+                                color: "var(--text-secondary)",
+                                cursor: "pointer"
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="answer-text">{answer.content}</p>
+                      )}
+
                       <div className="answer-meta">
                         <div className="answer-author">
                           <div className="avatar small">{answer.avatar}</div>
@@ -669,22 +729,41 @@ function QuestionDetail() {
                         </div>
                         <span className="answer-time">{answer.time}</span>
                         {canDelete(answer) && (
-                          <button
-                            className="danger-button"
-                            onClick={async () => {
-                              try {
-                                await deleteAnswer(answer.id);
-                                setAnswers((prev) =>
-                                  prev.filter((item) => String(item.id) !== String(answer.id))
-                                );
-                              } catch (err) {
-                                setError(err.message || "Failed to delete answer.");
-                              }
-                            }}
-                            style={{ marginLeft: "auto" }}
-                          >
-                            Delete
-                          </button>
+                          <div style={{ marginLeft: "auto", display: "flex", gap: "8px" }}>
+                            <button
+                              onClick={() => {
+                                setEditingAnswerId(String(answer.id));
+                                setEditAnswerText(answer.content);
+                              }}
+                              style={{
+                                padding: "4px 10px",
+                                fontSize: "12px",
+                                borderRadius: "6px",
+                                border: "1px solid var(--border)",
+                                background: "transparent",
+                                color: "#3b82f6",
+                                cursor: "pointer",
+                                fontWeight: "600"
+                              }}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="danger-button"
+                              onClick={async () => {
+                                try {
+                                  await deleteAnswer(answer.id);
+                                  setAnswers((prev) =>
+                                    prev.filter((item) => String(item.id) !== String(answer.id))
+                                  );
+                                } catch (err) {
+                                  setError(err.message || "Failed to delete answer.");
+                                }
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         )}
                         {activeBounty && (String(activeBounty.createdBy) === String(user?.id) || user?.role === "admin") && (
                           <button

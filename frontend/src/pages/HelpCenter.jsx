@@ -2,6 +2,7 @@ import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 import LogoutModal from "../components/LogoutModal";
+import { submitSupportTicket } from "../api/faqApi";
 
 const articles = [
   {
@@ -82,7 +83,7 @@ function HelpCenter() {
 
   const closeContact = () => setShowContact(false);
 
-  const submitContact = (e) => {
+  const submitContact = async (e) => {
     e.preventDefault();
     const { name, email, subject, message } = contactForm;
     if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
@@ -94,26 +95,45 @@ function HelpCenter() {
       setContactStatus({ type: "error", text: "Please enter a valid email address." });
       return;
     }
-    const ticketId = `CS-${Date.now().toString(36).toUpperCase()}`;
+
+    setContactStatus({ type: "idle", text: "Submitting ticket and sending email..." });
+
     try {
-      const stored = JSON.parse(localStorage.getItem("crowdfaq_support_tickets") || "[]");
-      stored.push({
-        id: ticketId,
+      const res = await submitSupportTicket({
         name: name.trim(),
         email: email.trim(),
         subject: subject.trim(),
-        message: message.trim(),
-        createdAt: new Date().toISOString(),
+        message: message.trim()
       });
-      localStorage.setItem("crowdfaq_support_tickets", JSON.stringify(stored));
-    } catch {
-      /* ignore storage errors (private mode, quota, etc.) */
+
+      const ticketId = res.data?.ticketId || `CS-${Date.now().toString(36).toUpperCase()}`;
+
+      try {
+        const stored = JSON.parse(localStorage.getItem("crowdfaq_support_tickets") || "[]");
+        stored.push({
+          id: ticketId,
+          name: name.trim(),
+          email: email.trim(),
+          subject: subject.trim(),
+          message: message.trim(),
+          createdAt: new Date().toISOString(),
+        });
+        localStorage.setItem("crowdfaq_support_tickets", JSON.stringify(stored));
+      } catch {
+        /* ignore storage errors */
+      }
+
+      setContactStatus({
+        type: "success",
+        text: `Support ticket ${ticketId} submitted. Confirmation email dispatched to sainikhil3816@gmail.com!`,
+      });
+      setContactForm(EMPTY_CONTACT);
+    } catch (err) {
+      setContactStatus({
+        type: "error",
+        text: err.message || "Failed to submit support ticket. Please try again."
+      });
     }
-    setContactStatus({
-      type: "success",
-      text: `Support ticket ${ticketId} submitted. Our team will reply within 24 hours.`,
-    });
-    setContactForm(EMPTY_CONTACT);
   };
 
   const filtered = articles.filter((a) =>

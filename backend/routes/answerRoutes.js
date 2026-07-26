@@ -50,10 +50,13 @@ const verifyAnswerSchema = z.object({
   query: z.object({}).optional()
 });
 
+const mongoose = require("mongoose");
+
 async function validateAnswerTarget({ questionId, queryId, storage }) {
   if (storage === "mongodb") {
     if (questionId) {
-      const faqExists = await FAQ.exists({ _id: questionId });
+      const isValidId = mongoose.Types.ObjectId.isValid(questionId);
+      const faqExists = isValidId ? await FAQ.exists({ _id: questionId }) : null;
       if (!faqExists) {
         return {
           ok: false,
@@ -65,7 +68,8 @@ async function validateAnswerTarget({ questionId, queryId, storage }) {
     }
 
     if (queryId) {
-      const queryExists = await UserQuery.exists({ _id: queryId });
+      const isValidId = mongoose.Types.ObjectId.isValid(queryId);
+      const queryExists = isValidId ? await UserQuery.exists({ _id: queryId }) : null;
       if (!queryExists) {
         return {
           ok: false,

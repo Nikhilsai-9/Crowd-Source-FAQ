@@ -44,6 +44,15 @@ const userSchema = new mongoose.Schema(
     cohort: {
       type: String,
       default: ""
+    },
+    notificationPreferences: {
+      type: Object,
+      default: {
+        emailNotifications: true,
+        answerAlerts: true,
+        weeklyDigest: true,
+        marketingEmails: false
+      }
     }
   },
   {

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CrowdFAQ Assistant</title>
+  <style>
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    h2 {
+      font-size: 16px;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #3b82f6;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      font-size: 13px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    input:focus { border-color: #3b82f6; }
+    .results {
+      margin-top: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .faq-item {
+      padding: 8px 10px;
+      background: #1e293b;
+      border-radius: 6px;
+      border-left: 3px solid #3b82f6;
+      font-size: 12px;
+    }
+    .faq-title { font-weight: 600; margin-bottom: 4px; }
+    .faq-ans { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <h2>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+    CrowdFAQ Extension
+  </h2>
+  <input type="text" id="searchInput" placeholder="Search FAQs instantly...">
+  <div class="results" id="results">
+    <div class="faq-item">
+      <div class="faq-title">How do I submit an answer?</div>
+      <div class="faq-ans">Click 'Ask Question' or navigate to any question card to add your solution.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-title">How does AI verification work?</div>
+      <div class="faq-ans">Gemini AI models automatically index, rank, and verify community solutions.</div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
