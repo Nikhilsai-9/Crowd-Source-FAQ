@@ -45,15 +45,23 @@ function NotificationCenter({ onClose, onUnreadCountChange }) {
   }
 
   useEffect(() => {
-    setNotifications(getFallbackNotifications());
+    // Only use fallback data initially while loading
+    setNotifications([]);
     let cancelled = false;
     fetchNotifications()
       .then((data) => {
-        if (!cancelled) setNotifications(data?.data?.length ? data.data : getFallbackNotifications());
+        if (!cancelled) {
+          if (data && data.data) {
+            setNotifications(data.data);
+          } else {
+            setNotifications(getFallbackNotifications());
+          }
+        }
       })
       .catch(() => {
         if (!cancelled) {
           console.log("Using fallback notification data (backend unavailable)");
+          setNotifications(getFallbackNotifications());
         }
       })
       .finally(() => {
@@ -65,12 +73,17 @@ function NotificationCenter({ onClose, onUnreadCountChange }) {
   async function retryFetch() {
     setLoading(true);
     setError(null);
-    setNotifications(getFallbackNotifications());
+    setNotifications([]);
     try {
       const data = await fetchNotifications();
-      if (data?.data?.length) setNotifications(data.data);
+      if (data && data.data) {
+        setNotifications(data.data);
+      } else {
+        setNotifications(getFallbackNotifications());
+      }
     } catch {
       console.log("Using fallback notification data (backend unavailable)");
+      setNotifications(getFallbackNotifications());
     } finally {
       setLoading(false);
     }
