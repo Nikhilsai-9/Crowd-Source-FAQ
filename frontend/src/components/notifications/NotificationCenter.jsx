@@ -21,7 +21,7 @@ function getGroupLabel(dateString) {
   return "Older";
 }
 
-function NotificationCenter({ onClose }) {
+function NotificationCenter({ onClose, onUnreadCountChange }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -118,6 +118,12 @@ function NotificationCenter({ onClose }) {
   };
 
   const unreadCount = notifications.filter((n) => !isNotificationRead(n)).length;
+
+  useEffect(() => {
+    if (onUnreadCountChange) {
+      onUnreadCountChange(unreadCount);
+    }
+  }, [unreadCount, onUnreadCountChange]);
 
   let filtered = [...notifications];
 

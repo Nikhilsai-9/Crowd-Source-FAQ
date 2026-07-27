@@ -157,7 +157,10 @@ function Topbar({ openModal, onLogout }) {
           </button>
 
           {showNotifications && (
-            <NotificationCenter onClose={() => setShowNotifications(false)} />
+            <NotificationCenter 
+              onClose={() => setShowNotifications(false)} 
+              onUnreadCountChange={setUnreadCount}
+            />
           )}
         </div>
 

@@ -13,14 +13,21 @@ if (process.env.GEMINI_API_KEY) {
 async function searchFAQsForContext(queryText) {
   if (!isMongoAvailable()) return [];
 
-  const keywords = queryText.toLowerCase().split(/\s+/).filter(Boolean);
+  const stopWords = new Set(["a","an","the","and","or","but","is","are","was","were","be","been","being","in","on","at","to","for","with","about","against","between","into","through","during","before","after","above","below","to","from","up","down","in","out","on","off","over","under","again","further","then","once","here","there","when","where","why","how","all","any","both","each","few","more","most","other","some","such","no","nor","not","only","own","same","so","than","too","very","s","t","can","will","just","don","should","now","i","me","my","myself","we","our","ours","ourselves","you","your","yours","yourself","yourselves","he","him","his","himself","she","her","hers","herself","it","its","itself","they","them","their","theirs","themselves","what","which","who","whom","this","that","these","those","am","do","does","did","doing","have","has","had","having"]);
+  
+  let keywords = queryText.toLowerCase().split(/[\s\W]+/).filter(kw => kw.length > 2 && !stopWords.has(kw));
+  if (keywords.length === 0) {
+    // If everything was a stop word, fallback to basic 3-letter+ words
+    keywords = queryText.toLowerCase().split(/[\s\W]+/).filter(kw => kw.length > 2);
+  }
   if (keywords.length === 0) return [];
 
   const faqs = await FAQ.find({
     $or: keywords.map(kw => ({
       $or: [
         { question: { $regex: kw, $options: "i" } },
-        { answer: { $regex: kw, $options: "i" } }
+        { answer: { $regex: kw, $options: "i" } },
+        { tags: { $regex: kw, $options: "i" } }
       ]
     }))
   }).limit(3);
@@ -63,7 +70,7 @@ Current User Message: ${message}
 `;
 
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-1.5-flash",
         contents: [
           ...formattedHistory,
           { role: "user", parts: [{ text: contextPrompt }] }
