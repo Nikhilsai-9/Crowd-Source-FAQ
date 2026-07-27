@@ -468,6 +468,9 @@
 
 /* ── Responsive ── */
 @media (max-width: 480px) {
+  .notification-center {
+    max-height: 80vh;
+  }
   .notif-filters {
     flex-wrap: wrap;
   }

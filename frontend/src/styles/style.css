@@ -3491,38 +3491,116 @@ body[data-sidebar="collapsed"] .nav-item.active {
   margin-top: 8px;
 }
 
-/* ── 17. RESPONSIVE ── */
-@media (max-width: 1200px) {
+/* ── 17. RESPONSIVE SYSTEM ── */
+@media (max-width: 1439px) {
+  .content {
+    padding: 28px 24px 48px;
+  }
+}
+
+@media (max-width: 1280px) {
   .dashboard-grid { grid-template-columns: 1fr; }
-  .right-sidebar { flex-direction: row; flex-wrap: wrap; }
-  .cta-card, .categories-widget { flex: 1; min-width: 260px; }
+  .right-sidebar { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+  .cta-card, .categories-widget { width: 100%; min-width: unset; }
+  .profile-stats-row { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (max-width: 1024px) {
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-  .categories-grid { grid-template-columns: repeat(2, 1fr); }
-  .contributors-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .categories-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .contributors-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .help-center-grid { grid-template-columns: repeat(2, 1fr); }
+  .overview-top-row { grid-template-columns: 1fr; }
+  .overview-bottom-row { grid-template-columns: 1fr 1fr; }
+  .profile-header-card { flex-direction: column; align-items: flex-start; gap: 20px; }
+  .profile-header-right { align-items: flex-start; min-width: unset; width: 100%; }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .sidebar { display: none; overflow-y: auto; }
-  .sidebar.mobile-open { display: flex; position: fixed; left: 0; top: 0; z-index: 100; width: 260px; }
-  .sidebar-hamburger { display: flex; }
-  .main-wrapper { margin-left: 0; width: 100%; }
+  .sidebar.mobile-open { display: flex; position: fixed; left: 0; top: 0; z-index: 1000; width: 260px; height: 100vh; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
+  .sidebar-hamburger { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .main-wrapper { margin-left: 0 !important; width: 100% !important; }
+  .topbar { padding: 0 16px 0 64px; height: 64px; }
+  .search-box { width: 100%; max-width: 320px; }
+  .topbar-actions { gap: 10px; }
+  .ask-btn { padding: 8px 16px; font-size: 13.5px; min-height: 40px; }
+}
+
+@media (max-width: 912px) {
+  .community-grid { grid-template-columns: 1fr; }
+  .landing-footer-grid, .landing-footer-premium-grid { grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+@media (max-width: 820px) {
+  .content { padding: 20px 16px 40px; }
+  .detail-top { flex-direction: column; gap: 16px; }
+  .filter-tabs { flex-wrap: wrap; gap: 10px; }
+  .questions-search-bar { flex-direction: column; gap: 12px; }
+  .category-dropdown { width: 100%; }
+  .bookmark-card { flex-direction: column; }
+  .leaderboard-table-wrap, .admin-table-wrap, .table-responsive-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 767px) {
   .stats-grid { grid-template-columns: 1fr; }
   .categories-grid { grid-template-columns: 1fr; }
   .contributors-grid { grid-template-columns: 1fr; }
-  .hero h1 { font-size: 32px; }
-  .content { padding: 24px 16px 40px; }
-  .topbar { padding: 0 16px; }
-  .search-box { width: 100%; max-width: 280px; }
-  .detail-top { flex-direction: column; }
-  .filter-tabs { flex-direction: column; align-items: flex-start; gap: 12px; }
-  .questions-search-bar { flex-direction: column; }
-  .category-dropdown { width: 100%; }
-  .bookmark-card { flex-direction: column; }
-  .leaderboard-table-wrap { overflow-x: auto; }
-  .topbar-actions { gap: 8px; }
+  .help-center-grid { grid-template-columns: 1fr; }
+  .profile-stats-row { grid-template-columns: 1fr 1fr; }
+  .profile-header-left { flex-direction: column; align-items: center; text-align: center; }
+  .profile-user-info { align-items: center; }
+  .overview-bottom-row { grid-template-columns: 1fr; }
+  .analytics-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: clamp(1.75rem, 6vw, 2.5rem); }
+  .hero p { font-size: clamp(0.95rem, 3.5vw, 1.1rem); }
+  .landing-hero h1 { font-size: clamp(2rem, 7vw, 2.75rem); }
+  .landing-hero p { font-size: clamp(0.95rem, 3.5vw, 1.1rem); }
+  .landing-hero-ctas { flex-direction: column; width: 100%; max-width: 320px; }
+  .landing-hero-ctas .btn { width: 100%; justify-content: center; min-height: 44px; }
+  .auth-split-layout { flex-direction: column; }
+  .auth-split-left { display: none; }
+  .auth-split-right { flex: 1; width: 100%; height: 100%; padding: 16px; display: flex; align-items: center; justify-content: center; }
+  .auth-card { max-width: 100%; padding: 24px 18px; border-radius: 16px; }
+  .auth-back-home { top: 12px; left: 12px; padding: 6px 12px; font-size: 13px; }
+  .auth-theme-float { top: 12px; right: 12px; }
+  .modal { padding: 20px 16px; margin: 12px; max-width: calc(100vw - 24px); max-height: 90vh; overflow-y: auto; }
+  .modal-footer { flex-direction: column; gap: 8px; }
+  .modal-footer button { width: 100%; min-height: 44px; }
+}
+
+@media (max-width: 576px) {
+  .topbar { padding: 0 12px 0 60px; }
+  .search-box { max-width: 180px; height: 38px; padding: 0 12px; }
+  .search-box input { font-size: 13px; }
+  .ask-btn { padding: 6px 12px; font-size: 12.5px; border-radius: 20px; }
+  .topbar-logout-btn { width: 32px; height: 32px; }
+  .landing-navbar { padding: 12px 4% !important; }
+  .landing-nav-actions { gap: 8px; }
+  .landing-nav-actions .btn { padding: 8px 14px !important; font-size: 13px !important; }
+  .landing-footer-grid, .landing-footer-premium-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
+}
+
+@media (max-width: 480px) {
+  .content { padding: 16px 12px 32px; }
+  .search-box { max-width: 140px; }
+  .ask-btn { font-size: 12px; padding: 6px 10px; }
+  .profile-stats-row { grid-template-columns: 1fr; }
+  .profile-tabs-container { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+  .profile-tab { white-space: nowrap; }
+}
+
+@media (max-width: 390px) {
+  .topbar { padding: 0 10px 0 54px; }
+  .search-box { max-width: 110px; padding: 0 8px; }
+  .topbar-actions { gap: 6px; }
+  .ask-btn { padding: 6px 8px; font-size: 11.5px; }
+}
+
+@media (max-width: 320px) {
+  .topbar { padding: 0 8px 0 50px; }
+  .search-box { display: none; }
+  .ask-btn { padding: 5px 8px; font-size: 11px; }
 }
 
 /* ==========================================
