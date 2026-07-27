@@ -38,14 +38,14 @@ function ChatWidget() {
       // Backend returns { answer, sources, confidence } (newer shape)
       // or { reply } (legacy). Normalize before reading the text.
       const replyText =
+        response?.response ??
         response?.answer ??
         response?.reply ??
         response?.text ??
         "I couldn't find an answer right now. Please try again.";
 
-      // sources are reserved for future citation UI; capture here so
-      // we don't lose the server-side grounding data when it arrives.
-      const _citations = Array.isArray(response?.sources) ? response.sources : [];
+      // Capture citations from backend response
+      const _citations = Array.isArray(response?.citations) ? response.citations : (Array.isArray(response?.sources) ? response.sources : []);
 
       setMessages((prev) => [
         ...prev,
